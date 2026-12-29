@@ -1,11 +1,13 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @icon         https://raw.githubusercontent.com/MinCheng7/Scripts/main/icon.jpg
-// @version      1.0.27
+// @version      1.0.31
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、磁链四列、115片库缓存、瀑布流节流与限流重试。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
+// @icon         https://raw.githubusercontent.com/MinCheng7/Scripts/main/icon.jpg
+// @updateURL    https://raw.githubusercontent.com/MinCheng7/Scripts/main/JavPlus.user.js
+// @downloadURL  https://raw.githubusercontent.com/MinCheng7/Scripts/main/JavPlus.user.js
 //
 // 原作者信息（保留）：本脚本基于 Hobby 的「JAV老司机」修改，原项目 https://github.com/hobbyfang/javOldDriver ，
 // Sleazy Fork 发布页 https://sleazyfork.org/zh-CN/scripts/25781 ，原作者主页 https://sleazyfork.org/zh-CN/users/25794 ，协议 GPL-3.0。
@@ -24,7 +26,7 @@
 // 8. JavDB 详情页版面适应页面宽度（搜索框与标题整行），左右两栏：左侧封面/信息/磁链/评论，
 //    右侧约 1/3 为剧照图（每行四个，顶部与封面区对齐），下方接两栏推荐（各自一行四个）；标题左对齐单独一行。
 // 保留的原有功能：列表瀑布流无限滚动、已阅番号标色、评分展示、磁链聚合搜索、115 离线下载、各站互跳链接。
-// 不设置 @downloadURL / @updateURL，避免 Tampermonkey 自动更新回原版覆盖本地修改。
+// 自动更新指向 GitHub 仓库 MinCheng7/Scripts。
 
 // @require      https://lib.baomitu.com/jquery/2.2.4/jquery.min.js
 // @require      https://lib.baomitu.com/lovefield/2.1.12/lovefield.min.js
