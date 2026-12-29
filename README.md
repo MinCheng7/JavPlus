@@ -19,12 +19,13 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 Hobby 的「
 
 
 ## 图片展示
+<img width="250" alt="chrome-20261230-0231-PG" src="https://github.com/user-attachments/assets/f1b1e40d-00e2-49bd-8d2d-ff4404b6381b" />
+<img width="250" alt="image" src="https://github.com/user-attachments/assets/4f279a6b-6b7a-4fcf-b80f-525ce03f5b69" />
+<img width="250" alt="4" src="https://github.com/user-attachments/assets/272abf4b-90c3-4d82-9131-f0dbabcb147a" />
+<img width="750" alt="3" src="https://github.com/user-attachments/assets/09e0749d-d9ac-4117-b8a8-458f5acf98e8" />
+<img width="750" alt="2" src="https://github.com/user-attachments/assets/8b87486f-6f54-4131-b690-b72c022ce52f" />
+<img width="750" alt="1" src="https://github.com/user-attachments/assets/bdb497b4-a94e-4a4e-b736-7b7b1c1a1107" />
 
-<img width="800" alt="3" src="https://github.com/user-attachments/assets/09e0749d-d9ac-4117-b8a8-458f5acf98e8" />
-<img width="800" alt="2" src="https://github.com/user-attachments/assets/8b87486f-6f54-4131-b690-b72c022ce52f" />
-<img width="800" alt="1" src="https://github.com/user-attachments/assets/bdb497b4-a94e-4a4e-b736-7b7b1c1a1107" />
-<img width="400" alt="chrome-20261230-0231-PG" src="https://github.com/user-attachments/assets/f1b1e40d-00e2-49bd-8d2d-ff4404b6381b" />
-<img width="400" alt="image" src="https://github.com/user-attachments/assets/4f279a6b-6b7a-4fcf-b80f-525ce03f5b69" />
 
 
 
@@ -32,4 +33,4 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 Hobby 的「
 
 ## 致谢与协议
 
-原作者 Hobby，原项目 https://github.com/hobbyfang/javOldDriver ，协议 GPL-3.0。
+原作者 [Hobby](https://github.com/hobbyfang)，原项目 [Jav老司机](https://github.com/hobbyfang/javOldDriver) ，协议 GPL-3.0。
