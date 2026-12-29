@@ -1,6 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
+// @icon         https://raw.githubusercontent.com/MinCheng7/Scripts/main/icon.jpg
 // @version      1.0.21
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、磁链四列、115片库缓存、瀑布流节流与限流重试。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
