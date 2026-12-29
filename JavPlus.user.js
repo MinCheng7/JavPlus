@@ -2,12 +2,10 @@
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
 // @icon         https://raw.githubusercontent.com/MinCheng7/Scripts/main/icon.jpg
-// @version      1.0.21
+// @version      1.0.27
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、磁链四列、115片库缓存、瀑布流节流与限流重试。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
-// @updateURL    https://raw.githubusercontent.com/MinCheng7/Scripts/main/JavPlus.user.js
-// @downloadURL  https://raw.githubusercontent.com/MinCheng7/Scripts/main/JavPlus.user.js
 //
 // 原作者信息（保留）：本脚本基于 Hobby 的「JAV老司机」修改，原项目 https://github.com/hobbyfang/javOldDriver ，
 // Sleazy Fork 发布页 https://sleazyfork.org/zh-CN/scripts/25781 ，原作者主页 https://sleazyfork.org/zh-CN/users/25794 ，协议 GPL-3.0。
@@ -25,12 +23,8 @@
 // 7. 短评保持原生标签切换与原生 UI，不做展开或预加载。
 // 8. JavDB 详情页版面适应页面宽度（搜索框与标题整行），左右两栏：左侧封面/信息/磁链/评论，
 //    右侧约 1/3 为剧照图（每行四个，顶部与封面区对齐），下方接两栏推荐（各自一行四个）；标题左对齐单独一行。
-// 9. 搜索优化：筛选默认「全部」，结果页顶部显示演员行（无结果显示「未搜索到该演员」），筛选标签行添加「全部」。
-// 10. 主题色（可开关）：预置原生/JavDB/bilibili/pornhub 与自定义 HEX，同步搜索框、标题栏、磁链按钮与选中态；文字颜色白/黑可选。
-// 11. 全局字体可选，瀑布流/推荐字号、文字颜色、已点影片标题颜色可自定义；推荐番号加粗、无下划线。
-// 12. 移除顶部推广信息与右下角磁链下载/TOP；默认 JavDB 域名 javdb.com。
 // 保留的原有功能：列表瀑布流无限滚动、已阅番号标色、评分展示、磁链聚合搜索、115 离线下载、各站互跳链接。
-// 自动更新指向 GitHub 仓库 MinCheng7/Scripts。
+// 不设置 @downloadURL / @updateURL，避免 Tampermonkey 自动更新回原版覆盖本地修改。
 
 // @require      https://lib.baomitu.com/jquery/2.2.4/jquery.min.js
 // @require      https://lib.baomitu.com/lovefield/2.1.12/lovefield.min.js
@@ -52,7 +46,7 @@
 // 115 网盘（离线下载依赖）
 // @include      *://115.com/*
 
-// @run-at       document-idle
+// @run-at       document-start
 // @grant        GM_xmlhttpRequest
 // @grant        GM_addStyle
 // @grant        GM_getValue
@@ -72,6 +66,12 @@
 // ==/UserScript==
 /* jshint -W097 */
 (function () {
+    // 最早隐藏详情页并预置主题色，避免初始页面闪烁
+    if (/\/v\//.test(location.pathname)) {
+        document.documentElement.style.visibility = "hidden";
+        setTimeout(() => { document.documentElement.style.visibility = ""; }, 1500);
+    }
+
     'use strict';
     const EMPTY_IMAGE_DATA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAB4CAMAAABsOSjPAAAAn1BMVEUAAAD/lgD/x3f/zoj/nRH/3Kr/+e7/sD//68z/1Zj/qzP/skT/uVX/9eX/pCL/oh3/wGb/8d3/4LL/5Lv/2aL/tUv/kAD/0o//9uj/v2L/mQn//vv//Pf/rjf/+vL/1pn/2pT/mAX/kwD/+/X/9OH/4rb/qzD/qSX/mAH/6sn/6cL/26f/y4D/nxr/vV7/uU//wnH/7tb/1YX/wEL/nypWdfcGAAAAAXRSTlMAQObYZgAABOdJREFUeNrs2F1TgkAYhmGeRMRWLbDlS5BAUPysqf7/b6sYt600dQ8a3nW4T3Teo2uWHRYw2tquMOiU5mhDl64ADR36jdZhsVv0X7XoFn2iFt2iT9Si/wG93AxY73Q8fLAooW2GizI7MRm0j4tLCiJoBTPyN4sE2s6h0o4EmkMprySAXmaK6CcC6A0UG1nNowdQLFo2j2aQmTxMKpyrbB7dk5rd54VfLXAmlxI6NOqKrUZocygOG43QXEycSB90KCZTUx90Mvk6bvRBV+P95F6jPY1RUQ9SrW55uPOdqR3id3kUEUYDkZkdmu8da731KrLoI3mPxkfDV486Ovthrps800aPUrs7l2ZR6uV00XPrc2GZMMtWC7Lo26Aez7gwyyxGFJ0MxWHOhVlmlW7pugE1dL03hPpl/y/wA2KfxX6gk++62cSoixkShxba9fuywjgsfgKwHZNCHyuYfVtvjjqfOHqdSWHMsG8XU0Z3I6Av98ZXi5vOR5uNQxDtVoBQzzhk+f63Sw+9juQenjKiz9Pj/oNsnQ4qYeNpZ0H1JYBBsWzVPPoZim2L5tElFOsRuOXFc6iVEkAbXSiVTCigjRAKmTaNE/G9nfNtbRsGwnjudBKW5Gk2ZtCtsJcb7N2+/5ebHv1JXROEkkFxih6IkSr57ufrnaQ2Ia93UP/4c5pt3Ar16dvfE509XpT/Hb62FX593852YHp9+dLWz3MfTfc686cQbmpAD+iGBvSAbmhAD+iGBvSAbmhAD+iGBvSAbuhjoDdKErYPmDSBttISWRvzhJI899m1tDShFRW5B6AnomBqSzXn3fWWANPchDbMMxF74segq3khf/h3X3g3b+Ek02V3aUFX+2QuD2l9e6vFH35VimjaQaPTr7mVHtW+XB6TAXRO5uVgRP8fNPdCM81WyCsp0dOeiBaDGY4o28GgqB00C7l8s5RhHx8iUFK4BW0dkdMpoyY493E4TJ5ydFUgCoFUL/RMQkViriXKGKgIS26pN2ht4a1Az7WkpZg5FuIGs8XBlrocp2uC59LNsv3QlO/2uH9DgwEINws7kmSdWWqZAE7jQRSMlGGPJULzgnv0EVqn1W9B6WP2CqcuuaJkZioOSN8BHVZHHoZtZIELXEL8cQ7JQrIiVXgPfXGYBCOeJKWGOmYEoANHpUBbuPKANrUFCy6aVWkJNdIPzYBzIArx4hBPQJucDj72HYVdduThtMXQpsjF4SVX0RFaJ9LqJLl0FTqatQgDPNdlowNaXyPtk5EKyPl2kzyuggdBytj96pGjKiTLFdqRugFt3kFzju+a/Sm0MnTOvP5IAzVlAeotxF6YLlYigaDAHfh8gpw8rhU6Q0U5pIdGKekMvd2ABqCCWcYMC9S5ACAxVS38diEaR1kqBwoGcImvrAAbUC7J2ny/eVtAgw1yZUjfgjZCZXE3lOUL9BxdrVIdNKEnKuIYX1egLZy4sphMBq0ggAB13bprOCu1zwsWCqORHmiXM8hSn9HCZ/aspdC000Nx1npZGVXFKl0AwmwvVuU5a4lcXgOqlLqy8ARUZnUcgnjXMdcjiI4ty7q4W9kWHjXx2oDul+rdiU/yR4C28SV9B5SzQJtr0nfoLNDlIOFNz9zTQKfi031TzwN9hwb0gG5oQA/oDxR9iq80ehI9PfQT6amhh4Y+k/4BYXA+w/0JM4sAAAAASUVORK5CYII=';
     const JAVDB_ITEM_SELECTOR = '.movie-list.v.cols-4.vcols-8 .item, .movie-list.v.cols-4.vcols-5 .item, .movie-list.h.cols-4.vcols-8 .item, .movie-list.h.cols-4.vcols-5 .item';
@@ -1726,6 +1726,14 @@
                     setTimeout(apply, 1000);
                     setTimeout(apply, 2500);
                 })();
+                // 详情页防闪烁：布局完成前隐藏，标题栏颜色用 CSS 提前生效
+                (() => {
+                    if (!$("div.video-detail").length) return;
+                    let tc = GM_getValue('theme_enabled', GM_getValue('search_theme_color','') ? 1 : 0) ? GM_getValue('search_theme_color', '') : '';
+                    let tx = GM_getValue('theme_text_color', '#FFFFFF');
+                    document.documentElement.style.visibility = "hidden";
+                    setTimeout(() => { document.documentElement.style.visibility = ""; }, 600);
+                })();
                 // 搜索框与内容等宽：#search-bar-container 内 .column 自带左右内边距，清零
                 GM_addStyle(`
                     #search-bar-container{margin-left:0!important;margin-right:0!important;width:100%!important;max-width:100%!important;}
@@ -1873,28 +1881,6 @@
                 // 实现：主内容各区块内联限宽66%靠左，边栏挂在body上绝对定位右侧。
                 if ($("div.video-detail").length && !$(".sky-side-col").length) {
                     document.body.classList.add("sky-javdb-detail");
-                    // 搜索框主题色同步到剧照/推荐标题栏背景
-                    (() => {
-                        let tc = GM_getValue('theme_enabled', GM_getValue('search_theme_color','') ? 1 : 0) ? GM_getValue('search_theme_color', '') : '';
-                        if (!tc) return;
-                        GM_addStyle(`
-                            .sky-stills-wrap>div:first-child{background:${tc}!important;}
-                            .sky-side-col .panel-heading,.sky-side-col h3,.sky-side-col h4{background:${tc}!important;color:#fff!important;}
-                        `);
-                        let applyTitle = () => {
-                            $(".sky-side-col *").each((i, el) => {
-                                let t = $.trim(el.textContent || "");
-                                if (/^(劇照|TA\(們\)還出演過|你可能也喜歡)$/.test(t) && !$(el).find("img").length) {
-                                    el.style.setProperty("background-color", tc, "important");
-                                    el.style.setProperty("color", GM_getValue('theme_text_color', '#FFFFFF'), "important");
-                                }
-                            });
-                        };
-                        applyTitle();
-                        setTimeout(applyTitle, 800);
-                        setTimeout(applyTitle, 2000);
-                        setTimeout(applyTitle, 3500);
-                    })();
                     GM_addStyle(`
                         body.sky-javdb-detail .container{max-width:calc(100% - 32px)!important;width:auto!important;margin-left:16px!important;margin-right:16px!important;padding-left:0!important;padding-right:0!important;}
                         .sky-side-col{position:absolute;right:30px;width:calc(33% - 30px);z-index:3;}
@@ -3801,5 +3787,10 @@
         Jav.javDBScript();
         thirdparty.login115Run();
     }
-    mainRun();
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => { mainRun(); document.documentElement.style.visibility = ""; });
+    } else {
+        mainRun();
+        document.documentElement.style.visibility = "";
+    }
 })();
