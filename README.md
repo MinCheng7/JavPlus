@@ -17,6 +17,19 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 Hobby 的「
 
 [点击安装 Jav Plus](https://raw.githubusercontent.com/MinCheng7/Scripts/main/JavPlus.user.js)
 
+
+## 图片展示
+
+<img width="800" alt="pixelated-image_1798568853042" src="https://github.com/user-attachments/assets/0f86e0a4-eb33-49bd-953c-c8b93da7e76f" />
+<img width="800" alt="pixelated-image_1798568754853" src="https://github.com/user-attachments/assets/0795841f-e8a6-4302-b46e-da104fbc5f1d" />
+<img width="800" alt="pixelated-image_1798568949279" src="https://github.com/user-attachments/assets/da436564-6e5e-44f1-a3b9-99044e855402" />
+<img width="400" alt="chrome-20261230-0231-PG" src="https://github.com/user-attachments/assets/f1b1e40d-00e2-49bd-8d2d-ff4404b6381b" />
+<img width="400" alt="image" src="https://github.com/user-attachments/assets/4f279a6b-6b7a-4fcf-b80f-525ce03f5b69" />
+
+
+
+
+
 ## 致谢与协议
 
 原作者 Hobby，原项目 https://github.com/hobbyfang/javOldDriver ，协议 GPL-3.0。
