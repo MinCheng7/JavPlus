@@ -1,6 +1,6 @@
 # Jav Plus
 
-JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 Hobby 的「JAV老司机」修改，只保留 JavDB 与 JavBus 两站。
+JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 Hobby 的「JAV老司机」修改，只保留 JavDB 与 JavBus 两站。JavBus待优化
 
 ## 功能
 
@@ -15,7 +15,7 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 Hobby 的「
 
 ## 安装
 
-安装 Tampermonkey 后，打开 `JavPlus.user.js` 即可安装。
+[点击安装 Jav Plus](https://raw.githubusercontent.com/MinCheng7/Scripts/main/JavPlus.user.js)
 
 ## 致谢与协议
 
