@@ -30,7 +30,7 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 
 <img width="360" alt="4" src="https://github.com/user-attachments/assets/272abf4b-90c3-4d82-9131-f0dbabcb147a" />
 <img width="720" alt="3" src="https://github.com/user-attachments/assets/09e0749d-d9ac-4117-b8a8-458f5acf98e8" />
-<img width="720" alt="2" src="https://github.com/user-attachments/assets/8b87486f-6f54-4131-b690-b72c022ce52f" />
+<img width="720" alt="javdb-xiangqing" src="https://github.com/user-attachments/assets/118a4d42-80db-45b6-b0d2-9a445925d43d" />
 <img width="720" alt="1" src="https://github.com/user-attachments/assets/bdb497b4-a94e-4a4e-b736-7b7b1c1a1107" />
 
 ### JavBus
