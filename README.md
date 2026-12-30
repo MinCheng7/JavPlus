@@ -1,6 +1,6 @@
 # Jav Plus
 
-JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 Hobby 的「JAV老司机」修改，只保留 JavDB 与 JavBus 两站。
+JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](https://github.com/hobbyfang) 的 [Jav老司机](https://github.com/hobbyfang/javOldDriver) 修改，只保留 JavDB 与 JavBus 两站。
 
 
 ## 安装
@@ -43,6 +43,6 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 Hobby 的「
 <img width="720" alt="javbus-xiangqing2" src="https://github.com/user-attachments/assets/c2931554-b91b-4d2a-b034-1fbdfccd8a8a" />
 
 
-## 致谢与协议
+## 协议
 
-原作者 [Hobby](https://github.com/hobbyfang)，原项目 [Jav老司机](https://github.com/hobbyfang/javOldDriver) ，协议 GPL-3.0。
+协议 GPL-3.0。
