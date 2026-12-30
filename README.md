@@ -15,7 +15,7 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 Hobby 的「
 
 ## 安装
 
-[点击安装 Jav Plus](https://raw.githubusercontent.com/MinCheng7/Scripts/main/JavPlus.user.js)
+[点击安装 Jav Plus](https://raw.githubusercontent.com/MinCheng7/JavPlus/main/JavPlus.user.js)
 
 
 ## 图片展示
