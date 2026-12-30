@@ -16,7 +16,7 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 - 115 片库本地缓存（有片 30 天 / 无片 1 天），列表页滚动到附近才逐个排队查询；点「115离线」自动失效该番号缓存，菜单可清除全部缓存
 - 115 离线结果在页面右上角提示：成功「已加入云下载」，失败显示具体原因，不再自动刷新页面
 - 瀑布流默认开启；设置融合在一个界面，内分 JavDB设置 / JavBus设置 两个标签，在对应网站打开时默认展示对应设置，颜色设置分组排列
-<img width="360" alt="image" src="https://github.com/user-attachments/assets/26c4f2ae-b842-4d2e-988e-938b70bd7304" /><img width="360" alt="image" src="https://github.com/user-attachments/assets/5d612884-8f45-487b-9061-d9eab22f177f" />
+<img width="360" alt="image" src="https://github.com/user-attachments/assets/26c4f2ae-b842-4d2e-988e-938b70bd7304" /> <img width="360" alt="image" src="https://github.com/user-attachments/assets/5d612884-8f45-487b-9061-d9eab22f177f" />
 ### JavDB
 
 - 详情页左右两栏：左侧封面/影片信息/磁链/评论，右侧剧照（每行四个，顶部与封面区对齐）+ 两栏推荐（各自一行四个）；标题左对齐单独一行，窗口变窄时竖直排列
