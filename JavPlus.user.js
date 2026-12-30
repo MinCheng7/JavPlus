@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.2.21
+// @version      1.2.22
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -1924,7 +1924,7 @@
                     $btn.text($sel.find("option:selected").text());
                     $btn.css({background:"#fff",border:"1px solid #dbdbdb",height:"100%",padding:"0 32px 0 12px",cursor:"pointer",fontSize:"inherit",whiteSpace:"nowrap",textAlign:"left"});
                     let $menu = $('<div class="sky-filter-menu"></div>');
-                    $menu.css({position:"absolute",background:"#fff",border:"1px solid #dbdbdb",zIndex:9999,display:"none",minWidth:"120px",boxShadow:"0 2px 8px rgba(0,0,0,.15)"});
+                    $menu.css({position:"absolute",background:"#fff",border:"1px solid #dbdbdb",zIndex:9999,display:"none",boxShadow:"0 2px 8px rgba(0,0,0,.15)"});
                     $sel.find("option").each((i, op) => {
                         let $item = $('<div></div>').text(op.text);
                         $item.css({padding:"8px 14px",cursor:"pointer"});
