@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.2.19
+// @version      1.2.21
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -278,21 +278,21 @@
             }
 
             let dom = `<div class="sky-settings-grid">
-                       <div class="tm-setting sky-javbus-row" style="font-weight:bold;font-size:15px;padding-top:16px;margin-left:calc((100% - 308px) / 2);">颜色设置</div>
+                       <div class="tm-setting sky-javbus-row" style="font-weight:bold!important;font-size:15px;padding-top:16px;margin-left:calc((100% - 308px) / 2);">颜色设置</div>
                        <label class="tm-setting sky-javbus-row"><span class="sky-label">瀑布流文字</span><span class="sky-color-dot" style="background:${GM_getValue('bus_color','#000000')};overflow:hidden;position:relative;"><input type="color" id="bus_color" value="${GM_getValue('bus_color','#000000')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
                        <label class="tm-setting sky-javbus-row"><span class="sky-label">已点影片文字</span><span class="sky-color-dot" style="background:${GM_getValue('bus_visited','#C81919')};overflow:hidden;position:relative;"><input type="color" id="bus_visited" value="${GM_getValue('bus_visited','#C81919')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
                        <label class="tm-setting"><span class="sky-label">javbus网址</span><input type="text" id="javbus_url" class="tm-text" value="${GM_getValue('javbus_url')}"></label>
                        <label class="tm-setting sky-javbus-row"><span class="sky-label">全局字体</span><select id="bus_font" class="tm-text">${['默认','微软雅黑','苹方-简','MiSans','思源黑体','宋体'].map(f=>`<option value="${f}" ${GM_getValue('bus_font','默认')===f?'selected':''}>${f}</option>`).join('')}</select></label>
                        <label class="tm-setting sky-javbus-row"><span class="sky-label">瀑布流字号</span><input type="number" id="bus_size" class="tm-text" min="10" max="24" value="${GM_getValue('bus_size',14)}"></label>
-                       <div class="tm-setting sky-javdb-row" style="font-weight:bold;font-size:15px;padding-top:16px;margin-left:calc((100% - 308px) / 2);">颜色设置</div>
+                       <div class="tm-setting sky-javdb-row" style="font-weight:bold!important;font-size:15px;padding-top:16px;margin-left:calc((100% - 308px) / 2);">颜色设置</div>
                        <div class="tm-setting" id="theme_circles" style="justify-content:flex-start;gap:10px;">
-                         <span class="sky-label" style="font-weight:bold;">主题色</span>
+                         <span class="sky-label">主题色</span>
                          <span class="theme-off" title="不启用" style="width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('theme_enabled', GM_getValue('search_theme_color','') ? 1 : 0) ? '#ddd' : '#333'};box-sizing:border-box;background:linear-gradient(to top right,transparent calc(50% - 1.5px),#e11d48 calc(50% - 1.5px),#e11d48 calc(50% + 1.5px),transparent calc(50% + 1.5px)),#fff;"></span>
                          ${[['原生颜色','#2F80ED'],['JavDB','#EE008C'],['bilibili','#FF6699'],['pornhub','#FF9000']].map(([n,c]) => `<span class="theme-circle" data-color="${c}" title="${n} ${c}" style="width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;background:${c};cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('search_theme_color','').toUpperCase()===c?'#333':'#ddd'};box-sizing:border-box;"></span>`).join('')}
                          <span class="sky-color-dot" id="theme_custom_dot" title="自定义颜色" style="background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);overflow:hidden;position:relative;"><input type="color" id="search_theme_custom" value="#FFFFFF" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span>
                                                 </div>
                        <div class="tm-setting" style="justify-content:flex-start;gap:10px;">
-                         <span class="sky-label" style="font-weight:bold;">主题文字</span>
+                         <span class="sky-label">主题文字</span>
                          ${[['白色','#FFFFFF'],['黑色','#000000']].map(([n,c]) => `<span class="text-circle" data-color="${c}" title="${n}" style="width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;background:${c};cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('theme_text_color','#FFFFFF')===c?'#EE008C':'#ddd'};box-sizing:border-box;"></span>`).join('')}
                        </div>
                        <label class="tm-setting"><span class="sky-label">瀑布流文字</span><span class="sky-color-dot" style="background:${GM_getValue('flow_color','#3273dc')};overflow:hidden;position:relative;"><input type="color" id="flow_color" value="${GM_getValue('flow_color','#3273dc')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
@@ -319,7 +319,7 @@
             };
             ['javdb','javbus'].forEach((which) => {
                 let $b = $('<button type="button"></button>').text(which === 'javdb' ? 'JavDB设置' : 'JavBus设置').attr('data-site', which);
-                $b.css({flex:'none',width:'150px',padding:'6px',border:'none',borderRadius:'6px',cursor:'pointer'});
+                $b.css({flex:1,padding:'6px',border:'none',borderRadius:'6px',cursor:'pointer'});
                 $b.on('click', () => showSite(which));
                 $tabs.append($b);
             });
@@ -1594,7 +1594,7 @@
                     $('.glyphicon-menu-hamburger').closest('li.dropdown,li').remove();
                     if (document.querySelector('#waterfall_h')) document.body.classList.add('sky-uncensored');
                     let fixCovers = () => {
-
+                        
                         document.querySelectorAll('#waterfall_h img,#related-waterfall img').forEach(img => {
                             if (img.src.includes('/thumb/')) img.src = img.src.replace('/thumb/', '/cover/').replace(/(\.jpe?g)$/i, '_b$1');
                         });
@@ -3909,7 +3909,7 @@
         Common.init();
         GM_addStyle(`
 			.tm-setting {display: flex!important;align-items: center;justify-content: flex-start;gap: 10px;padding-top: 10px;min-height: 30px;box-sizing: border-box;white-space: nowrap;text-align: left!important;font-size: 14px;}
-            .sky-settings-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;}.sky-settings-grid>*{grid-column:1/-1;}.sky-settings-grid>.sky-half{grid-column:auto;}.tm-setting>.sky-color-dot{margin-left:0;margin-right:0;}.sky-label{width:120px;flex:none;text-align:right;}.sky-color-dot{width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;border:3px solid #ddd;box-sizing:border-box;display:inline-block;}.tm-setting input[type=color] {width: 56px;height: 30px;padding: 2px;box-sizing: border-box;cursor: pointer;}
+            .sky-settings-grid{width:348px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;column-gap:24px;}.sky-settings-grid>*{grid-column:1/-1;}.sky-settings-grid>.sky-half{grid-column:auto;}.tm-setting>.sky-color-dot{margin-left:0;margin-right:0;}.swal2-popup{font-size:14px!important;}.swal2-title{font-size:24px!important;}.tm-setting{font-size:14px!important;}.tm-text{font-size:14px!important;}.sky-label{width:120px;flex:none;text-align:right;font-weight:normal!important;}.sky-color-dot{width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;border:3px solid #ddd;box-sizing:border-box;display:inline-block;}.tm-setting input[type=color] {width: 56px;height: 30px;padding: 2px;box-sizing: border-box;cursor: pointer;}
             .tm-checkbox {width: 16px;height: 16px;}
 			.tm-text {flex: none;width: 218px;margin-left: 0;min-width: 0;height: 30px;padding: 0 8px;box-sizing: border-box;font-size: 15px;}
 		`);
