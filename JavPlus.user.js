@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.1.89
+// @version      1.2.19
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -14,12 +14,14 @@
 //
 // 本脚本做出的优化：
 // 【通用】
-// 1. 只保留 JavDB 与 JavBus 两站，移除其他站点的代码与匹配规则（115 匹配保留，离线下载依赖）。
+// 1. 只保留 JavDB 与 JavBus 两站，移除其他站点的代码与匹配规则（115 匹配保留，离线下载依赖）；
+//    瀑布流默认开启。
 // 2. 115 片库已有的影片在封面/海报左上角显示「✓ 已在库中」角标，不再在封面下方显示大横幅、不挪动原封面。
 // 3. 115 片库本地缓存：有片缓存 30 天、无片缓存 1 天；列表页先查缓存，未缓存的滚动到附近才逐个排队查询
 //    （间隔 350ms）；点「115离线」自动失效该番号缓存，Tampermonkey 菜单可清除全部缓存。
 // 4. 115 离线结果在页面右上角提示：成功「已加入云下载」，失败显示具体原因，不再自动刷新页面。
-// 5. 设置融合在一个界面，内分 JavDB设置 / JavBus设置 两个标签，在对应网站打开时默认展示对应设置。
+// 5. 设置融合在一个界面，内分 JavDB设置 / JavBus设置 两个标签，在对应网站打开时默认展示对应设置；
+//    颜色设置分组排列，标签与保存按钮背景跟随主题色。
 // 【JavDB】
 // 6. 详情页左右两栏：左侧封面/影片信息/磁链/评论，右侧约 1/3 为剧照（每行四个，顶部与封面区对齐），
 //    下方接「TA(們)還出演過」「你可能也喜歡」两栏推荐（各自一行四个）；标题左对齐单独一行；
@@ -27,9 +29,9 @@
 // 7. 磁链每行四个白底卡片，复制/下载/115离线按钮对齐；列表页点海报/标题在新标签页打开详情。
 // 8. 搜索筛选默认「全部」，结果页顶部显示演员搜索行（无结果显示「未搜索到该演员」）；
 //    筛选类型行「全部」在「影片」之前，搜索框与内容区域等宽对齐。
-// 9. 主题色可开关：预置原生 #2F80ED / JavDB #EE008C / bilibili #FF6699 / pornhub #FF9000 / 自定义 HEX，
-//    同步搜索框、磁链按钮与选中态，文字颜色白/黑可选；全局字体、瀑布流/推荐字号与文字颜色、
-//    已点影片标题颜色（本地记录番号）均可自定义。
+// 9. 主题色可不启用（斜线色块）或选预置原生 #2F80ED / JavDB #EE008C / bilibili #FF6699 /
+//    pornhub #FF9000 / 自定义颜色，同步搜索框、磁链按钮与选中态；主题文字白/黑可选；
+//    全局字体、瀑布流字号、瀑布流与已点影片文字颜色（本地记录番号）均可自定义。
 // 10. 减少 JavDB 请求：瀑布流不再重复请求当前列表页，下一页加载间隔至少 2.5 秒；
 //     限流页「Please take a rest.」自动退避重试（45/90/180 秒，最多 3 次）。
 // 11. 移除顶部推广信息行与右下角「磁鏈下載」/「TOP」；短评保持原生，不做展开或预加载；
@@ -38,8 +40,9 @@
 // 12. 有码/无码列表统一：每行六个固定宽度卡片居中，横版完整封面（缩至背景 96% 居中、背景加高），
 //     标题两行省略，番号加粗、日期在番号下方，标签在日期右方且底端对齐；
 //     新影片在下方依次追加、从左到右日期递减；窗口缩小时卡片不自适应、左右拖动查看。
+//     搜索页上方提示条、白色导航栏与卡片行两端对齐，结果不足一行时卡片左对齐。
 // 13. 导航栏加入「高清」「字幕」，移除 VR / FC2 入口、汉堡图标与广告；
-//     字体、瀑布流字号、文字颜色、已点影片颜色可自定义（默认黑字、已点 #C81919）。
+//     全局字体、瀑布流字号、瀑布流与已点影片文字颜色可自定义（默认黑字、已点 #C81919）。
 // 14. 详情页仿 JavDB 双栏：标题单独一行，左侧封面/影片信息（约 66%），磁链在封面信息下方；
 //     右侧样品图像独立卡片（每行四个），下方论坛热帖独立卡片（每行两个、封面撑满）；
 //     同类影片显示横版封面（每行三个，番号加粗在标题上方，标题单行省略），宽度与磁链卡片一致。
@@ -93,6 +96,24 @@
     if (/\/v\//.test(location.pathname)) {
         document.documentElement.style.visibility = "hidden";
         setTimeout(() => { document.documentElement.style.visibility = ""; }, 1500);
+    }
+
+    // JavBus 封面在图片请求发出前就改成横版封面，避免先加载海报再替换
+    if (/bus|javsee|seejav/i.test(location.hostname)) {
+        let fixImg = (img) => {
+            let src = img.getAttribute && img.getAttribute('src');
+            if (src && src.includes('/pics/thumb/')) img.setAttribute('src', src.replace('/pics/thumb/', '/pics/cover/').replace(/(\.jpe?g)$/i, '_b$1'));
+        };
+        GM_addStyle('#waterfall_h{display:grid!important;grid-template-columns:repeat(6,310px)!important;justify-content:center!important;gap:8px!important;grid-auto-flow:row!important;min-width:1840px!important;}#waterfall_h .item{position:static!important;margin:0!important;}#waterfall_h .movie-box{margin:0!important;}');
+        new MutationObserver((muts) => {
+            for (let m of muts) {
+                if (m.type === 'attributes') fixImg(m.target);
+                m.addedNodes && m.addedNodes.forEach((node) => {
+                    if (node.tagName === 'IMG') fixImg(node);
+                    else if (node.querySelectorAll) node.querySelectorAll('img').forEach(fixImg);
+                });
+            }
+        }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['src']});
     }
 
     'use strict';
@@ -256,87 +277,97 @@
                 scroll_true = "checked";
             }
 
-            let dom = `<div>
-                       <label class="tm-setting">开启瀑布流（自动加载下一页）<input type="checkbox" id="scroll_true" ${scroll_true} class="tm-checkbox"></label>
-                    <label class="tm-setting">javdb网址<input type="text" id="javdb_url" class="tm-text" value="${GM_getValue('javdb_url')}"></label>
-                       <label class="tm-setting">javbus网址<input type="text" id="javbus_url" class="tm-text" value="${GM_getValue('javbus_url')}"></label>
-                       <label class="tm-setting sky-javbus-row">全局字体<select id="bus_font" class="tm-text">${['默认','微软雅黑','苹方-简','MiSans','思源黑体','宋体'].map(f=>`<option value="${f}" ${GM_getValue('bus_font','默认')===f?'selected':''}>${f}</option>`).join('')}</select></label>
-                       <label class="tm-setting sky-javbus-row">瀑布流字号<input type="number" id="bus_size" class="tm-text" min="10" max="24" value="${GM_getValue('bus_size',14)}"></label>
-                       <label class="tm-setting sky-javbus-row">瀑布流文字颜色<input type="color" id="bus_color" value="${GM_getValue('bus_color','#000000')}"></label>
-                       <label class="tm-setting sky-javbus-row">已点影片文字颜色<input type="color" id="bus_visited" value="${GM_getValue('bus_visited','#C81919')}"></label>
-                       <label class="tm-setting">主题色<input type="checkbox" id="theme_enabled" ${GM_getValue('theme_enabled', GM_getValue('search_theme_color','') ? 1 : 0) ? 'checked' : ''} class="tm-checkbox"></label>
-                       <div class="tm-setting" id="theme_circles" style="justify-content:flex-start;gap:14px;">
-                         ${[['原生颜色','#2F80ED'],['JavDB','#EE008C'],['bilibili','#FF6699'],['pornhub','#FF9000']].map(([n,c]) => `<span class="theme-circle" data-color="${c}" title="${n} ${c}" style="width:34px;height:34px;min-width:34px;flex:0 0 34px;border-radius:50%;background:${c};cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('search_theme_color','').toUpperCase()===c?'#333':'#ddd'};box-sizing:border-box;"></span>`).join('')}
-                         <span style="display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;"><span style="width:34px;height:34px;min-width:34px;flex:0 0 34px;border-radius:50%;overflow:hidden;border:3px solid #ddd;box-sizing:border-box;display:inline-block;"><input type="color" id="search_theme_custom" value="#FFFFFF" style="width:60px;height:60px;border:none;padding:0;margin:-13px;cursor:pointer;"></span><input type="text" id="search_theme_hex" class="tm-text" style="flex:1 1 90px;min-width:0;" value="#FFFFFF"></span>
+            let dom = `<div class="sky-settings-grid">
+                       <div class="tm-setting sky-javbus-row" style="font-weight:bold;font-size:15px;padding-top:16px;margin-left:calc((100% - 308px) / 2);">颜色设置</div>
+                       <label class="tm-setting sky-javbus-row"><span class="sky-label">瀑布流文字</span><span class="sky-color-dot" style="background:${GM_getValue('bus_color','#000000')};overflow:hidden;position:relative;"><input type="color" id="bus_color" value="${GM_getValue('bus_color','#000000')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
+                       <label class="tm-setting sky-javbus-row"><span class="sky-label">已点影片文字</span><span class="sky-color-dot" style="background:${GM_getValue('bus_visited','#C81919')};overflow:hidden;position:relative;"><input type="color" id="bus_visited" value="${GM_getValue('bus_visited','#C81919')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
+                       <label class="tm-setting"><span class="sky-label">javbus网址</span><input type="text" id="javbus_url" class="tm-text" value="${GM_getValue('javbus_url')}"></label>
+                       <label class="tm-setting sky-javbus-row"><span class="sky-label">全局字体</span><select id="bus_font" class="tm-text">${['默认','微软雅黑','苹方-简','MiSans','思源黑体','宋体'].map(f=>`<option value="${f}" ${GM_getValue('bus_font','默认')===f?'selected':''}>${f}</option>`).join('')}</select></label>
+                       <label class="tm-setting sky-javbus-row"><span class="sky-label">瀑布流字号</span><input type="number" id="bus_size" class="tm-text" min="10" max="24" value="${GM_getValue('bus_size',14)}"></label>
+                       <div class="tm-setting sky-javdb-row" style="font-weight:bold;font-size:15px;padding-top:16px;margin-left:calc((100% - 308px) / 2);">颜色设置</div>
+                       <div class="tm-setting" id="theme_circles" style="justify-content:flex-start;gap:10px;">
+                         <span class="sky-label" style="font-weight:bold;">主题色</span>
+                         <span class="theme-off" title="不启用" style="width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('theme_enabled', GM_getValue('search_theme_color','') ? 1 : 0) ? '#ddd' : '#333'};box-sizing:border-box;background:linear-gradient(to top right,transparent calc(50% - 1.5px),#e11d48 calc(50% - 1.5px),#e11d48 calc(50% + 1.5px),transparent calc(50% + 1.5px)),#fff;"></span>
+                         ${[['原生颜色','#2F80ED'],['JavDB','#EE008C'],['bilibili','#FF6699'],['pornhub','#FF9000']].map(([n,c]) => `<span class="theme-circle" data-color="${c}" title="${n} ${c}" style="width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;background:${c};cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('search_theme_color','').toUpperCase()===c?'#333':'#ddd'};box-sizing:border-box;"></span>`).join('')}
+                         <span class="sky-color-dot" id="theme_custom_dot" title="自定义颜色" style="background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);overflow:hidden;position:relative;"><input type="color" id="search_theme_custom" value="#FFFFFF" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span>
+                                                </div>
+                       <div class="tm-setting" style="justify-content:flex-start;gap:10px;">
+                         <span class="sky-label" style="font-weight:bold;">主题文字</span>
+                         ${[['白色','#FFFFFF'],['黑色','#000000']].map(([n,c]) => `<span class="text-circle" data-color="${c}" title="${n}" style="width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;background:${c};cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('theme_text_color','#FFFFFF')===c?'#EE008C':'#ddd'};box-sizing:border-box;"></span>`).join('')}
                        </div>
-                       <label class="tm-setting">文字颜色</label>
-                       <div class="tm-setting" style="justify-content:flex-start;gap:14px;">
-                         ${[['白色','#FFFFFF'],['黑色','#000000']].map(([n,c]) => `<span class="text-circle" data-color="${c}" title="${n}" style="width:34px;height:34px;min-width:34px;flex:0 0 34px;border-radius:50%;background:${c};cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('theme_text_color','#FFFFFF')===c?'#EE008C':'#ddd'};box-sizing:border-box;"></span>`).join('')}
-                       </div>
-                       <label class="tm-setting">全局字体<select id="flow_font" class="tm-text">${['默认','微软雅黑','苹方-简','MiSans','思源黑体','宋体'].map(f=>`<option value="${f}" ${GM_getValue('flow_font','默认')===f?'selected':''}>${f}</option>`).join('')}</select></label>
-                       <label class="tm-setting">瀑布流/推荐字号<input type="number" id="flow_size" class="tm-text" min="10" max="24" value="${GM_getValue('flow_size',14)}"></label>
-                       <label class="tm-setting">瀑布流文字颜色<input type="color" id="flow_color" value="${GM_getValue('flow_color','#3273dc')}"></label>
-                       <label class="tm-setting">已点影片文字颜色<input type="color" id="flow_visited" value="${GM_getValue('flow_visited','#8a8a8a')}"></label>
+                       <label class="tm-setting"><span class="sky-label">瀑布流文字</span><span class="sky-color-dot" style="background:${GM_getValue('flow_color','#3273dc')};overflow:hidden;position:relative;"><input type="color" id="flow_color" value="${GM_getValue('flow_color','#3273dc')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
+                       <label class="tm-setting"><span class="sky-label">已点影片文字</span><span class="sky-color-dot" style="background:${GM_getValue('flow_visited','#8a8a8a')};overflow:hidden;position:relative;"><input type="color" id="flow_visited" value="${GM_getValue('flow_visited','#8a8a8a')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
+                    <label class="tm-setting"><span class="sky-label">javdb网址</span><input type="text" id="javdb_url" class="tm-text" value="${GM_getValue('javdb_url')}"></label>
+                       <label class="tm-setting"><span class="sky-label">全局字体</span><select id="flow_font" class="tm-text">${['默认','微软雅黑','苹方-简','MiSans','思源黑体','宋体'].map(f=>`<option value="${f}" ${GM_getValue('flow_font','默认')===f?'selected':''}>${f}</option>`).join('')}</select></label>
+                       <label class="tm-setting"><span class="sky-label">瀑布流字号</span><input type="number" id="flow_size" class="tm-text" min="10" max="24" value="${GM_getValue('flow_size',14)}"></label>
                     </div>`;
             let $dom = $(dom);
-            $dom.find('#javdb_url,#theme_enabled,#theme_circles,#flow_font,#flow_size,#flow_color,#flow_visited').closest('label,div').addClass('sky-javdb-row');
-            $dom.find('.text-circle').closest('div').addClass('sky-javdb-row').prev('label').addClass('sky-javdb-row');
+            $dom.find('#javdb_url,#theme_circles,#flow_font,#flow_size,#flow_color,#flow_visited').closest('label,div').addClass('sky-javdb-row');
+            $dom.find('.text-circle').closest('div').addClass('sky-javdb-row');
             $dom.find('#javbus_url').closest('label').addClass('sky-javbus-row');
-            let $tabs = $('<div style="display:flex;gap:8px;margin-bottom:8px;"></div>');
+            let themeEnabled = GM_getValue('theme_enabled', GM_getValue('search_theme_color','') ? 1 : 0) ? 1 : 0;
+            let selectedTheme = GM_getValue('search_theme_color', '') || '#2F80ED';
+            let selectedText = GM_getValue('theme_text_color', '#FFFFFF');
+            let $tabs = $('<div style="display:flex;gap:8px;margin-bottom:2px;justify-content:center;"></div>');
             let showSite = (which) => {
                 site = which;
                 $dom.find('.sky-javdb-row').each((i, el) => el.style.setProperty('display', which === 'javdb' ? 'flex' : 'none', 'important'));
                 $dom.find('.sky-javbus-row').each((i, el) => el.style.setProperty('display', which === 'javbus' ? 'flex' : 'none', 'important'));
                 $tabs.children().css({background:'#eee',color:'#333'});
-                $tabs.find('[data-site="' + which + '"]').css({background:'#EE008C',color:'#fff'});
+                $tabs.find('[data-site="' + which + '"]').css({background:selectedTheme,color:selectedText});
+                let $cf = $('.swal2-confirm'); if ($cf.length) $cf.css({background:selectedTheme,color:selectedText});
             };
             ['javdb','javbus'].forEach((which) => {
                 let $b = $('<button type="button"></button>').text(which === 'javdb' ? 'JavDB设置' : 'JavBus设置').attr('data-site', which);
-                $b.css({flex:1,padding:'8px',border:'none',borderRadius:'6px',cursor:'pointer'});
+                $b.css({flex:'none',width:'150px',padding:'6px',border:'none',borderRadius:'6px',cursor:'pointer'});
                 $b.on('click', () => showSite(which));
                 $tabs.append($b);
             });
             $dom.prepend($tabs);
             showSite(site);
-            let selectedTheme = GM_getValue('search_theme_color', '') || '#2F80ED';
             $dom.find('.theme-circle').on('click', function () {
                 selectedTheme = $(this).data('color');
+                themeEnabled = 1;
+                $dom.find('.theme-off').css('border-color', '#ddd');
                 $dom.find('.theme-circle').css('border-color', '#ddd');
                 $(this).css('border-color', '#333');
+                showSite(site);
             });
-            let selectedText = GM_getValue('theme_text_color', '#FFFFFF');
             $dom.find('.text-circle').on('click', function () {
                 selectedText = $(this).data('color');
                 $dom.find('.text-circle').css('border-color', '#ddd');
                 $(this).css('border-color', '#EE008C');
+                showSite(site);
             });
             $dom.find('#search_theme_custom').on('input', function () {
                 selectedTheme = this.value.toUpperCase();
-                $dom.find('#search_theme_hex').val(selectedTheme);
+                themeEnabled = 1;
+                $dom.find('.theme-off').css('border-color', '#ddd');
+                $dom.find('#theme_custom_dot').css('background', selectedTheme);
                 $dom.find('.theme-circle').css('border-color', '#ddd');
+                showSite(site);
             });
-            $dom.find('#search_theme_hex').on('input', function () {
-                let v = this.value.trim();
-                if (/^#[0-9a-fA-F]{6}$/.test(v)) {
-                    selectedTheme = v.toUpperCase();
-                    $dom.find('#search_theme_custom').val(selectedTheme);
-                }
+            $dom.find('.theme-off').on('click', function () {
+                themeEnabled = 0;
+                $dom.find('.theme-circle').css('border-color', '#ddd');
+                $(this).css('border-color', '#333');
+            });
+            $dom.on('input', '.sky-color-dot input[type=color]', function () {
+                $(this).closest('.sky-color-dot').css('background', this.value);
             });
             Swal.fire({
                 title: '脚本设置',
                 html: $dom[0],
                 confirmButtonText: '保存',
-                width: 560
+                confirmButtonColor: selectedTheme,
+                didOpen: () => { $('.swal2-confirm').css({background:selectedTheme,color:selectedText}); },
+                width: 430
             }).then((result) => {
                 if (result.value) {
-                    if ($('#scroll_true')[0].checked) {
-                        GM_setValue('scroll_status', 1);
-                    } else {
-                        GM_setValue('scroll_status', 0);
-                    }
+                    GM_setValue('scroll_status', 1);
                     if ($('#javdb_url').length) GM_setValue('javdb_url', $('#javdb_url').val());
                     if ($('#javbus_url').length) GM_setValue('javbus_url', $('#javbus_url').val());
-                    if ($('#theme_enabled').length) GM_setValue('theme_enabled', $('#theme_enabled')[0].checked ? 1 : 0);
+                    GM_setValue('theme_enabled', themeEnabled);
                     GM_setValue('search_theme_color', selectedTheme);
                     GM_setValue('theme_text_color', selectedText);
                     if ($('#flow_font').length) GM_setValue('flow_font', $('#flow_font').val());
@@ -1559,11 +1590,11 @@
                                 .append('<span class="sky-bus-date">' + date + '</span>');
                         });
                     };
-                    GM_addStyle('#waterfall_h{display:grid!important;grid-template-columns:repeat(10,1fr);gap:12px;align-items:start;grid-auto-flow:row!important;}body.sky-uncensored{overflow-x:auto!important;}body.sky-uncensored .container-fluid,body.sky-uncensored .row{padding-left:16px!important;padding-right:16px!important;margin:0!important;min-width:1872px!important;}body.sky-uncensored #waterfall_h{display:grid!important;grid-template-columns:repeat(6,310px)!important;justify-content:center!important;gap:8px!important;grid-auto-flow:row!important;padding:0!important;min-width:1840px!important;width:auto!important;height:auto!important;margin:0 auto!important;}body.sky-uncensored .photo-info{height:auto!important;overflow:visible!important;}body.sky-uncensored .photo-info span>div{height:26px!important;min-height:26px!important;overflow:hidden!important;}body.sky-uncensored #waterfall_h{grid-auto-flow:row!important;}body.sky-uncensored .sky-bus-title{-webkit-line-clamp:2!important;height:calc(1.4em * 2)!important;line-height:1.4!important;}body.sky-uncensored #waterfall_h .photo-frame{margin:0 auto!important;width:calc(100% - 16px)!important;} .movie-box{padding-top:8px!important;box-sizing:border-box!important;} body.sky-uncensored #waterfall_h .item{margin:0!important;display:block!important;width:100%!important;min-width:0!important;height:auto!important;box-sizing:border-box!important;}body.sky-uncensored #waterfall_h img{max-width:100%!important;width:100%!important;height:auto!important;}body.sky-uncensored #waterfall_h{padding-top:16px!important;}body.sky-uncensored #waterfall_h .item,body.sky-uncensored .movie-box{padding-top:0!important;margin-top:0!important;}body.sky-uncensored .movie-box{display:block!important;width:100%!important;box-sizing:border-box!important;}body.sky-uncensored .photo-frame{width:100%!important;aspect-ratio:800/610!important;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}body.sky-uncensored #waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;object-position:center!important;background:#fff!important;}#waterfall_h .item,#waterfall .item{position:static!important;top:auto!important;left:auto!important;width:auto!important;height:auto!important;margin:0!important;float:none!important;} .sky-bus-title{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important;}.sky-bus-code{font-weight:bold!important;display:inline-block!important;}.item-tag{float:right!important;margin-top:18px!important;} .sky-bus-code{margin-top:6px!important;} .sky-bus-date{display:block!important;margin-top:-4px!important;padding-bottom:2px!important;line-height:1.2!important;}#waterfall_h .photo-frame{aspect-ratio:800/610!important;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}#waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;object-position:center!important;}#waterfall_h .item-tag{float:right!important;margin-top:18px!important;}#waterfall_h .sky-bus-tags{float:right!important;margin-top:18px!important;}#waterfall_h .sky-bus-code{margin-top:6px!important;display:inline-block!important;}#waterfall_h .sky-bus-date{padding-bottom:2px!important;}');
+                    GM_addStyle('#waterfall_h{display:grid!important;grid-template-columns:repeat(10,1fr);gap:12px;align-items:start;grid-auto-flow:row!important;}body.sky-uncensored{overflow-x:auto!important;}body.sky-uncensored .container-fluid,body.sky-uncensored .row{padding-left:16px!important;padding-right:16px!important;margin:0!important;min-width:1872px!important;}body.sky-uncensored #waterfall_h{display:grid!important;grid-template-columns:repeat(6,310px)!important;justify-content:center!important;gap:8px!important;grid-auto-flow:row!important;padding:0!important;min-width:1840px!important;width:auto!important;height:auto!important;margin:0 auto!important;}body.sky-uncensored .photo-info{height:auto!important;overflow:visible!important;}body.sky-uncensored .photo-info span>div{height:26px!important;min-height:26px!important;overflow:hidden!important;}body.sky-uncensored #waterfall_h{grid-auto-flow:row!important;}body.sky-uncensored .sky-bus-title{-webkit-line-clamp:2!important;height:calc(1.4em * 2)!important;line-height:1.4!important;}body.sky-uncensored #waterfall_h .photo-frame{margin:0 auto!important;width:calc(100% - 16px)!important;} .movie-box{padding-top:8px!important;box-sizing:border-box!important;} body.sky-uncensored #waterfall_h .item{margin:0!important;display:block!important;width:100%!important;min-width:0!important;height:auto!important;box-sizing:border-box!important;}body.sky-uncensored #waterfall_h img{max-width:100%!important;width:100%!important;height:auto!important;}body.sky-uncensored #waterfall_h{padding-top:16px!important;}body.sky-uncensored #waterfall_h .item,body.sky-uncensored .movie-box{padding-top:0!important;margin-top:0!important;}body.sky-uncensored .movie-box{display:block!important;width:100%!important;box-sizing:border-box!important;}body.sky-uncensored .photo-frame{width:100%!important;aspect-ratio:800/610!important;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}body.sky-uncensored #waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;object-position:center!important;background:#fff!important;}#waterfall_h .item,#waterfall .item{position:static!important;top:auto!important;left:auto!important;width:auto!important;height:auto!important;margin:0!important;float:none!important;} .sky-bus-title{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important;}.sky-bus-code{font-weight:bold!important;display:inline-block!important;}.item-tag{float:right!important;margin-top:18px!important;} .sky-bus-code{margin-top:6px!important;} .sky-bus-date{display:block!important;margin-top:-4px!important;padding-bottom:2px!important;line-height:1.2!important;}#waterfall_h .photo-frame{aspect-ratio:800/610!important;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}#waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;object-position:center!important;}#waterfall_h .item-tag{float:right!important;margin-top:18px!important;}#waterfall_h .sky-bus-tags{float:right!important;margin-top:18px!important;}#waterfall_h .sky-bus-code{margin-top:6px!important;display:inline-block!important;}#waterfall_h .sky-bus-date{padding-bottom:2px!important;}.search-header{width:1900px!important;padding:0!important;margin-left:auto!important;margin-right:auto!important;}.search-header .nav-tabs{width:1900px!important;margin:0!important;box-sizing:border-box!important;}#waterfall_h .movie-box{margin:0!important;}.alert-common{width:1900px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}');
                     $('.glyphicon-menu-hamburger').closest('li.dropdown,li').remove();
                     if (document.querySelector('#waterfall_h')) document.body.classList.add('sky-uncensored');
                     let fixCovers = () => {
-                        
+
                         document.querySelectorAll('#waterfall_h img,#related-waterfall img').forEach(img => {
                             if (img.src.includes('/thumb/')) img.src = img.src.replace('/thumb/', '/cover/').replace(/(\.jpe?g)$/i, '_b$1');
                         });
@@ -1577,7 +1608,7 @@
                         let sorted = [...items].sort((a,b)=>key(b).localeCompare(key(a)));
                         if (items.some((el,i)=>el!==sorted[i])) sorted.forEach(el=>c.appendChild(el));
                     };
-                    let enforce = () => { if (document.querySelector('#waterfall_h')) document.body.classList.add('sky-uncensored'); fixCovers(); restructure(); sortItems();
+                    let enforce = () => { let wc = document.querySelector('#waterfall_h'); if (wc) { document.body.classList.add('sky-uncensored'); let few = wc.querySelectorAll('.item').length < 6; wc.style.setProperty('justify-content', few ? 'start' : 'center', 'important'); if (few) { let it = wc.querySelector('.item'), tb = document.querySelector('.nav-tabs'); if (it && tb) { let diff = tb.getBoundingClientRect().left - it.getBoundingClientRect().left; if (Math.abs(diff) > 0.5) wc.style.setProperty('margin-left', ((parseFloat(getComputedStyle(wc).marginLeft) || 0) + diff) + 'px', 'important'); } } else { let it2 = wc.querySelector('.item'), tb2 = document.querySelector('.nav-tabs'); if (it2 && tb2) { let d2 = tb2.getBoundingClientRect().left - it2.getBoundingClientRect().left; if (Math.abs(d2) > 0.5) wc.style.setProperty('margin-left', ((parseFloat(getComputedStyle(wc).marginLeft) || 0) + d2) + 'px', 'important'); } else wc.style.setProperty('margin-left', 'auto', 'important'); } } fixCovers(); restructure(); sortItems();
                         $("#waterfall_h .item").each((i, el) => {
                             el.style.setProperty("position", "static", "important");
                             el.style.setProperty("top", "auto", "important");
@@ -3877,9 +3908,10 @@
         }
         Common.init();
         GM_addStyle(`
-			.tm-setting {display: flex!important;align-items: center;justify-content: space-between;gap: 16px;padding-top: 20px;white-space: nowrap;text-align: left!important;}
+			.tm-setting {display: flex!important;align-items: center;justify-content: flex-start;gap: 10px;padding-top: 10px;min-height: 30px;box-sizing: border-box;white-space: nowrap;text-align: left!important;font-size: 14px;}
+            .sky-settings-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;}.sky-settings-grid>*{grid-column:1/-1;}.sky-settings-grid>.sky-half{grid-column:auto;}.tm-setting>.sky-color-dot{margin-left:0;margin-right:0;}.sky-label{width:120px;flex:none;text-align:right;}.sky-color-dot{width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;border:3px solid #ddd;box-sizing:border-box;display:inline-block;}.tm-setting input[type=color] {width: 56px;height: 30px;padding: 2px;box-sizing: border-box;cursor: pointer;}
             .tm-checkbox {width: 16px;height: 16px;}
-			.tm-text {flex: 1;min-width: 0;height: 34px;padding: 0 8px;box-sizing: border-box;font-size: 15px;}
+			.tm-text {flex: none;width: 218px;margin-left: 0;min-width: 0;height: 30px;padding: 0 8px;box-sizing: border-box;font-size: 15px;}
 		`);
 
         // 判断是否指定页面
