@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.2.22
+// @version      1.3.55
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -21,32 +21,50 @@
 //    （间隔 350ms）；点「115离线」自动失效该番号缓存，Tampermonkey 菜单可清除全部缓存。
 // 4. 115 离线结果在页面右上角提示：成功「已加入云下载」，失败显示具体原因，不再自动刷新页面。
 // 5. 设置融合在一个界面，内分 JavDB设置 / JavBus设置 两个标签，在对应网站打开时默认展示对应设置；
-//    颜色设置分组排列，标签与保存按钮背景跟随主题色。
+//    颜色设置分组在上（主题色/主题文字/瀑布流文字/已点影片文字），标签右对齐不加粗、小标题加粗，
+//    主题色六个圆形色块每行三个，标签与保存按钮背景跟随主题色；两站打开设置字号一致。
 // 【JavDB】
 // 6. 详情页左右两栏：左侧封面/影片信息/磁链/评论，右侧约 1/3 为剧照（每行四个，顶部与封面区对齐），
-//    下方接「TA(們)還出演過」「你可能也喜歡」两栏推荐（各自一行四个）；标题左对齐单独一行；
-//    窗口变窄时竖直排列，影片信息在海报下方，各区域等宽。
+//    下方接「TA(們)還出演過」「你可能也喜歡」两栏推荐（各自一行四个）；标题单独一行，
+//    横跨封面信息卡片左边界到磁链卡片右边界；窗口变窄时竖直排列，影片信息在海报下方，各区域等宽。
+//    没有横版封面的影片详情封面等比适应框架、不强行拉宽。
 // 7. 磁链每行四个白底卡片，复制/下载/115离线按钮对齐；列表页点海报/标题在新标签页打开详情。
-// 8. 搜索筛选默认「全部」，结果页顶部显示演员搜索行（无结果显示「未搜索到该演员」）；
-//    筛选类型行「全部」在「影片」之前，搜索框与内容区域等宽对齐。
+// 8. 搜索筛选默认「全部」，结果页顶部显示演员搜索行（未搜到演员时隐藏该区域）；
+//    筛选类型行「全部」在「影片」之前，筛选下拉菜单与按钮等宽、选中/悬停跟随主题色；
+//    搜索框与内容区域等宽对齐，页面变窄时输入框持续缩小、检索按钮右边距固定、热搜关键词换行，
+//    按钮悬停提示在下方完整显示（无小箭头）；移除黑色导航下方的灰色长条。
+//    搜索导航区域（全部→预览图）底部主题色线条贴底、只到「预览图」右端，未选中不加粗、
+//    选中与悬停背景/文字跟随主题色；右侧筛选区域五板块（相关度/发布日期排序、评分人数排序、
+//    JAV评分排序、「评分人数＞输入框人」）底端与导航对齐、右端与搜索框右端对齐，主题色框线
+//    重合只保留一根，高度/字号与导航一致，排序默认黑字，评分板块选中主题底加粗、
+//    输入框够三位数字无上下箭头、悬停整区主题色而输入框保持白色；
+//    宽度减小到筛选区域碰到导航区域时才下移到导航下方、左对齐留间距，不堆叠时五板块水平对齐。
 // 9. 主题色可不启用（斜线色块）或选预置原生 #2F80ED / JavDB #EE008C / bilibili #FF6699 /
 //    pornhub #FF9000 / 自定义颜色，同步搜索框、磁链按钮与选中态；主题文字白/黑可选；
 //    全局字体、瀑布流字号、瀑布流与已点影片文字颜色（本地记录番号）均可自定义。
 // 10. 减少 JavDB 请求：瀑布流不再重复请求当前列表页，下一页加载间隔至少 2.5 秒；
 //     限流页「Please take a rest.」自动退避重试（45/90/180 秒，最多 3 次）。
-// 11. 移除顶部推广信息行与右下角「磁鏈下載」/「TOP」；短评保持原生，不做展开或预加载；
-//     详情页打开时防闪烁（先隐藏、布局完成后显示）。
+// 11. 移除顶部推广信息行与右下角「磁鏈下載」/「TOP」；详情页打开时防闪烁（先隐藏、布局完成后显示）；
+//     点击评论时隐藏左下角「加载中」提示。
+// 12. 详情页简洁模式（设置里开启）：不显示剧照/推荐且图片不请求、省加载，磁链/短评/相关清单
+//     移到右侧区域（磁链每行三个），导航固定、面板内部滑动，左右卡片顶底对齐并向下延长
+//     （底边距与左卡左距一致），一屏显示全时无滑动条，窄宽竖排时恢复整体滑动。
+// 13. 短评/相关清单/评论下滑瀑布流续载（接下一页内容、不翻页）；相关清单每行四个、
+//     白底、主题色内边框、黑字。普通模式磁链/短评/相关清单底部与右侧「你可能也喜歡」
+//     卡片底部对齐、初始即校准无动画，灰色背景铺满面板、滑动到底部不上移，
+//     详情页底部空组件压高、下边距减小。磁链筛选菜单与导航细线跟随主题色、菜单与筛选框等宽。
 // 【JavBus】
-// 12. 有码/无码列表统一：每行六个固定宽度卡片居中，横版完整封面（缩至背景 96% 居中、背景加高），
+// 14. 有码/无码列表统一：每行六个固定宽度卡片居中，横版完整封面（缩至背景 96% 居中、背景加高），
 //     标题两行省略，番号加粗、日期在番号下方，标签在日期右方且底端对齐；
-//     新影片在下方依次追加、从左到右日期递减；窗口缩小时卡片不自适应、左右拖动查看。
+//     新影片在下方依次追加、从左到右日期递减；窗口缩小时卡片不自适应、左右拖动查看；
+//     横版封面直接请求、不先加载海报，网格布局提前注入、慢网不先闪竖排。
 //     搜索页上方提示条、白色导航栏与卡片行两端对齐，结果不足一行时卡片左对齐。
-// 13. 导航栏加入「高清」「字幕」，移除 VR / FC2 入口、汉堡图标与广告；
+// 15. 导航栏加入「高清」「字幕」，移除 VR / FC2 入口、汉堡图标与广告；
 //     全局字体、瀑布流字号、瀑布流与已点影片文字颜色可自定义（默认黑字、已点 #C81919）。
-// 14. 详情页仿 JavDB 双栏：标题单独一行，左侧封面/影片信息（约 66%），磁链在封面信息下方；
+// 16. 详情页仿 JavDB 双栏：标题单独一行，左侧封面/影片信息（约 66%），磁链在封面信息下方；
 //     右侧样品图像独立卡片（每行四个），下方论坛热帖独立卡片（每行两个、封面撑满）；
 //     同类影片显示横版封面（每行三个，番号加粗在标题上方，标题单行省略），宽度与磁链卡片一致。
-// 15. 磁链每行最多四个卡片（最小宽度时上下单列排列），复制/115离线为蓝色按钮；
+// 17. 磁链每行最多四个卡片（最小宽度时上下单列排列），复制/115离线为蓝色按钮；
 //     磁链区与封面信息区左右对齐，投稿输入框保留原生（点加号出现）；
 //     移除封面下方区域与「投放廣告」行，评分显示为「JavDB评分」。
 // 保留的原有功能：列表瀑布流无限滚动、已阅番号标色、评分展示、磁链聚合搜索、115 离线下载、各站互跳链接。
@@ -114,6 +132,18 @@
                 });
             }
         }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['src']});
+    }
+
+    // JavDB 简洁模式：剧照/推荐图片在请求前就去掉地址，省加载
+    if (/javdb/i.test(location.hostname) && /\/v\//.test(location.pathname) && GM_getValue('db_simple', 0)) {
+        GM_addStyle('.tile-images,.preview-images,.sample-images{display:none!important;}');
+        let strip = (img) => { if (img.closest && img.closest('.tile-images,.preview-images,.sample-images,.movie-list')) img.removeAttribute('src'); };
+        new MutationObserver((muts) => {
+            for (let m of muts) m.addedNodes && m.addedNodes.forEach((node) => {
+                if (node.tagName === 'IMG') strip(node);
+                else if (node.querySelectorAll) node.querySelectorAll('img').forEach(strip);
+            });
+        }).observe(document.documentElement, {childList: true, subtree: true});
     }
 
     'use strict';
@@ -278,13 +308,13 @@
             }
 
             let dom = `<div class="sky-settings-grid">
-                       <div class="tm-setting sky-javbus-row" style="font-weight:bold!important;font-size:15px;padding-top:16px;margin-left:calc((100% - 308px) / 2);">颜色设置</div>
+                       <div class="tm-setting sky-javbus-row" style="font-weight:bold!important;font-size:15px;padding-top:16px;margin-left:0;">颜色设置</div>
                        <label class="tm-setting sky-javbus-row"><span class="sky-label">瀑布流文字</span><span class="sky-color-dot" style="background:${GM_getValue('bus_color','#000000')};overflow:hidden;position:relative;"><input type="color" id="bus_color" value="${GM_getValue('bus_color','#000000')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
                        <label class="tm-setting sky-javbus-row"><span class="sky-label">已点影片文字</span><span class="sky-color-dot" style="background:${GM_getValue('bus_visited','#C81919')};overflow:hidden;position:relative;"><input type="color" id="bus_visited" value="${GM_getValue('bus_visited','#C81919')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
                        <label class="tm-setting"><span class="sky-label">javbus网址</span><input type="text" id="javbus_url" class="tm-text" value="${GM_getValue('javbus_url')}"></label>
                        <label class="tm-setting sky-javbus-row"><span class="sky-label">全局字体</span><select id="bus_font" class="tm-text">${['默认','微软雅黑','苹方-简','MiSans','思源黑体','宋体'].map(f=>`<option value="${f}" ${GM_getValue('bus_font','默认')===f?'selected':''}>${f}</option>`).join('')}</select></label>
                        <label class="tm-setting sky-javbus-row"><span class="sky-label">瀑布流字号</span><input type="number" id="bus_size" class="tm-text" min="10" max="24" value="${GM_getValue('bus_size',14)}"></label>
-                       <div class="tm-setting sky-javdb-row" style="font-weight:bold!important;font-size:15px;padding-top:16px;margin-left:calc((100% - 308px) / 2);">颜色设置</div>
+                       <div class="tm-setting sky-javdb-row" style="font-weight:bold!important;font-size:15px;padding-top:16px;margin-left:0;">颜色设置</div>
                        <div class="tm-setting" id="theme_circles" style="justify-content:flex-start;gap:10px;">
                          <span class="sky-label">主题色</span>
                          <span class="theme-off" title="不启用" style="width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('theme_enabled', GM_getValue('search_theme_color','') ? 1 : 0) ? '#ddd' : '#333'};box-sizing:border-box;background:linear-gradient(to top right,transparent calc(50% - 1.5px),#e11d48 calc(50% - 1.5px),#e11d48 calc(50% + 1.5px),transparent calc(50% + 1.5px)),#fff;"></span>
@@ -300,9 +330,10 @@
                     <label class="tm-setting"><span class="sky-label">javdb网址</span><input type="text" id="javdb_url" class="tm-text" value="${GM_getValue('javdb_url')}"></label>
                        <label class="tm-setting"><span class="sky-label">全局字体</span><select id="flow_font" class="tm-text">${['默认','微软雅黑','苹方-简','MiSans','思源黑体','宋体'].map(f=>`<option value="${f}" ${GM_getValue('flow_font','默认')===f?'selected':''}>${f}</option>`).join('')}</select></label>
                        <label class="tm-setting"><span class="sky-label">瀑布流字号</span><input type="number" id="flow_size" class="tm-text" min="10" max="24" value="${GM_getValue('flow_size',14)}"></label>
+                       <label class="tm-setting"><span class="sky-label">详情页简洁模式</span><input type="checkbox" id="db_simple" ${GM_getValue('db_simple',0) ? 'checked' : ''} class="tm-checkbox"></label>
                     </div>`;
             let $dom = $(dom);
-            $dom.find('#javdb_url,#theme_circles,#flow_font,#flow_size,#flow_color,#flow_visited').closest('label,div').addClass('sky-javdb-row');
+            $dom.find('#javdb_url,#theme_circles,#flow_font,#flow_size,#flow_color,#flow_visited,#db_simple').closest('label,div').addClass('sky-javdb-row');
             $dom.find('.text-circle').closest('div').addClass('sky-javdb-row');
             $dom.find('#javbus_url').closest('label').addClass('sky-javbus-row');
             let themeEnabled = GM_getValue('theme_enabled', GM_getValue('search_theme_color','') ? 1 : 0) ? 1 : 0;
@@ -372,6 +403,7 @@
                     GM_setValue('theme_text_color', selectedText);
                     if ($('#flow_font').length) GM_setValue('flow_font', $('#flow_font').val());
                     if ($('#flow_size').length) GM_setValue('flow_size', $('#flow_size').val());
+                    if ($('#db_simple').length) GM_setValue('db_simple', $('#db_simple')[0].checked ? 1 : 0);
                     if ($('#flow_color').length) GM_setValue('flow_color', $('#flow_color').val());
                     if ($('#flow_visited').length) GM_setValue('flow_visited', $('#flow_visited').val());
                     if ($('#bus_font').length) GM_setValue('bus_font', $('#bus_font').val());
@@ -1590,7 +1622,7 @@
                                 .append('<span class="sky-bus-date">' + date + '</span>');
                         });
                     };
-                    GM_addStyle('#waterfall_h{display:grid!important;grid-template-columns:repeat(10,1fr);gap:12px;align-items:start;grid-auto-flow:row!important;}body.sky-uncensored{overflow-x:auto!important;}body.sky-uncensored .container-fluid,body.sky-uncensored .row{padding-left:16px!important;padding-right:16px!important;margin:0!important;min-width:1872px!important;}body.sky-uncensored #waterfall_h{display:grid!important;grid-template-columns:repeat(6,310px)!important;justify-content:center!important;gap:8px!important;grid-auto-flow:row!important;padding:0!important;min-width:1840px!important;width:auto!important;height:auto!important;margin:0 auto!important;}body.sky-uncensored .photo-info{height:auto!important;overflow:visible!important;}body.sky-uncensored .photo-info span>div{height:26px!important;min-height:26px!important;overflow:hidden!important;}body.sky-uncensored #waterfall_h{grid-auto-flow:row!important;}body.sky-uncensored .sky-bus-title{-webkit-line-clamp:2!important;height:calc(1.4em * 2)!important;line-height:1.4!important;}body.sky-uncensored #waterfall_h .photo-frame{margin:0 auto!important;width:calc(100% - 16px)!important;} .movie-box{padding-top:8px!important;box-sizing:border-box!important;} body.sky-uncensored #waterfall_h .item{margin:0!important;display:block!important;width:100%!important;min-width:0!important;height:auto!important;box-sizing:border-box!important;}body.sky-uncensored #waterfall_h img{max-width:100%!important;width:100%!important;height:auto!important;}body.sky-uncensored #waterfall_h{padding-top:16px!important;}body.sky-uncensored #waterfall_h .item,body.sky-uncensored .movie-box{padding-top:0!important;margin-top:0!important;}body.sky-uncensored .movie-box{display:block!important;width:100%!important;box-sizing:border-box!important;}body.sky-uncensored .photo-frame{width:100%!important;aspect-ratio:800/610!important;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}body.sky-uncensored #waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;object-position:center!important;background:#fff!important;}#waterfall_h .item,#waterfall .item{position:static!important;top:auto!important;left:auto!important;width:auto!important;height:auto!important;margin:0!important;float:none!important;} .sky-bus-title{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important;}.sky-bus-code{font-weight:bold!important;display:inline-block!important;}.item-tag{float:right!important;margin-top:18px!important;} .sky-bus-code{margin-top:6px!important;} .sky-bus-date{display:block!important;margin-top:-4px!important;padding-bottom:2px!important;line-height:1.2!important;}#waterfall_h .photo-frame{aspect-ratio:800/610!important;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}#waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;object-position:center!important;}#waterfall_h .item-tag{float:right!important;margin-top:18px!important;}#waterfall_h .sky-bus-tags{float:right!important;margin-top:18px!important;}#waterfall_h .sky-bus-code{margin-top:6px!important;display:inline-block!important;}#waterfall_h .sky-bus-date{padding-bottom:2px!important;}.search-header{width:1900px!important;padding:0!important;margin-left:auto!important;margin-right:auto!important;}.search-header .nav-tabs{width:1900px!important;margin:0!important;box-sizing:border-box!important;}#waterfall_h .movie-box{margin:0!important;}.alert-common{width:1900px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}');
+                    GM_addStyle('#waterfall_h{display:grid!important;grid-template-columns:repeat(10,1fr);gap:12px;align-items:start;grid-auto-flow:row!important;}body.sky-uncensored{overflow-x:auto!important;}body.sky-uncensored .container-fluid,body.sky-uncensored .row{padding-left:16px!important;padding-right:16px!important;margin:0!important;min-width:1872px!important;}body.sky-uncensored #waterfall_h{display:grid!important;grid-template-columns:repeat(6,310px)!important;justify-content:center!important;gap:8px!important;grid-auto-flow:row!important;padding:0!important;min-width:1840px!important;width:auto!important;height:auto!important;margin:0 auto!important;}body.sky-uncensored .photo-info{height:auto!important;overflow:visible!important;}body.sky-uncensored .photo-info span>div{height:26px!important;min-height:26px!important;overflow:visible!important;}body.sky-uncensored #waterfall_h{grid-auto-flow:row!important;}body.sky-uncensored .sky-bus-title{-webkit-line-clamp:2!important;height:calc(1.4em * 2)!important;line-height:1.4!important;}body.sky-uncensored #waterfall_h .photo-frame{margin:0 auto!important;width:calc(100% - 16px)!important;} .movie-box{padding-top:8px!important;box-sizing:border-box!important;} body.sky-uncensored #waterfall_h .item{margin:0!important;display:block!important;width:100%!important;min-width:0!important;height:auto!important;box-sizing:border-box!important;}body.sky-uncensored #waterfall_h img{max-width:100%!important;width:100%!important;height:auto!important;}body.sky-uncensored #waterfall_h{padding-top:16px!important;}body.sky-uncensored #waterfall_h .item,body.sky-uncensored .movie-box{padding-top:0!important;margin-top:0!important;}body.sky-uncensored .movie-box{display:block!important;width:100%!important;box-sizing:border-box!important;}body.sky-uncensored .photo-frame{width:100%!important;aspect-ratio:800/610!important;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}body.sky-uncensored #waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;object-position:center!important;background:#fff!important;}#waterfall_h .item,#waterfall .item{position:static!important;top:auto!important;left:auto!important;width:auto!important;height:auto!important;margin:0!important;float:none!important;} .sky-bus-title{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important;}.sky-bus-code{font-weight:bold!important;display:inline-block!important;}.item-tag{float:right!important;margin-top:18px!important;} .sky-bus-code{margin-top:6px!important;} .sky-bus-date{display:block!important;margin-top:-4px!important;padding-bottom:2px!important;line-height:1.2!important;}#waterfall_h .photo-frame{aspect-ratio:800/610!important;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}#waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;object-position:center!important;}#waterfall_h .item-tag{float:right!important;margin-top:18px!important;}#waterfall_h .sky-bus-tags{float:right!important;margin-top:18px!important;}#waterfall_h .sky-bus-code{margin-top:6px!important;display:inline-block!important;}#waterfall_h .sky-bus-date{padding-bottom:2px!important;}.search-header{width:1900px!important;padding:0!important;margin-left:auto!important;margin-right:auto!important;}.search-header .nav-tabs{width:1900px!important;margin:0!important;box-sizing:border-box!important;}#waterfall_h .movie-box{margin:0!important;}.alert-common{width:1900px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}');
                     $('.glyphicon-menu-hamburger').closest('li.dropdown,li').remove();
                     if (document.querySelector('#waterfall_h')) document.body.classList.add('sky-uncensored');
                     let fixCovers = () => {
@@ -1839,6 +1871,19 @@
                 // 移除右下角磁链下载/TOP，顶部推广信息移到底部
                 (() => {
                     $("a,button,div").filter((i, el) => ["磁鏈下載","磁链下载","TOP"].includes($.trim(el.textContent || "")) && $(el).children().length === 0).hide();
+                    GM_addStyle("a.material-scrolltop.reveal,a.material-scrolltop{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;}");
+                    setInterval(() => document.querySelectorAll(".material-scrolltop").forEach(e => e.remove()), 1000);
+                    // 磁链排序默认由新到旧
+                    let magnetSortTries = 0;
+                    let magnetSortTimer = setInterval(() => {
+                        magnetSortTries++;
+                        let $ms = $("select").filter((i, el) => $(el).find("option").filter((j, op) => /日期.*新.*舊|日期.*新.*旧/.test(op.text)).length > 0).first();
+                        if ($ms.length) {
+                            let op = $ms.find("option").filter((j, o) => /日期.*新.*舊|日期.*新.*旧/.test(o.text)).first()[0];
+                            if (op && $ms.val() !== op.value) $ms.val(op.value).trigger("change");
+                            clearInterval(magnetSortTimer);
+                        } else if (magnetSortTries > 20) clearInterval(magnetSortTimer);
+                    }, 500);
                     let $promo = $("nav.sub-header .content, .sub-header .content").filter((i, el) => /官方App/.test(el.textContent || "")).first();
                     if (!$promo.length) $promo = $("div.content").filter((i, el) => /官方App/.test(el.textContent || "")).first();
                     if ($promo.length) $promo.remove();
@@ -1992,7 +2037,7 @@
                                 $clone.find("img").css({ width: "90px", height: "auto", display: "block" });
                                 $flex.append($('<div style="width:90px;text-align:center;font-size:13px;"></div>').append($clone));
                             });
-                            if (!$flex.children().length) $flex.append('<div style="color:#888;">未搜索到该演员</div>');
+                            if (!$flex.children().length) $row.hide();
                             $row.append($flex);
                             let $anchor = $(".movie-list").first();
                             if ($anchor.length) $anchor.before($row);
@@ -2025,6 +2070,8 @@
                         }
                     });
                     if (themeColor) {
+                        let themeText = GM_getValue('theme_text_color', '#FFFFFF');
+                        GM_addStyle("#lists a.item.box{background-color:#fff!important;color:#000!important;box-shadow:inset 0 0 0 2px " + themeColor + "!important;}#lists a.item.box,#lists a.item.box *{color:#000!important;}#lists .plain-grid-list{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:12px!important;}#tabs-container{border-top-color:" + themeColor + "!important;}.tabs.is-boxed,#search-bar-container.columns{display:flex!important;overflow:visible!important;max-width:100%!important;box-sizing:border-box!important;overflow:hidden!important;}section.section .container,#search-bar-container,#search-bar-container>.column{min-width:0!important;}.search-panel .control.is-expanded{flex:1 1 auto!important;min-width:0!important;}#video-search{width:100%!important;min-width:0!important;}nav.sub-header{display:none!important;}.loading,.is-loading-text{display:none!important;}#search-bar-container .tooltip::after{display:none!important;}#search-bar-container .tooltip::before{top:100%!important;bottom:auto!important;transform:translate(-85%,8px)!important;}.search-bar-wrap{max-width:100%!important;box-sizing:border-box!important;padding-right:16px!important;}#offusernum::-webkit-outer-spin-button,#offusernum::-webkit-inner-spin-button{-webkit-appearance:none!important;margin:0!important;}.tabs.is-boxed{border-bottom:none!important;}.tabs.is-boxed a:hover,.toolbar .button:hover{background-color:" + themeColor + "!important;color:" + themeText + "!important;}.toolbar{padding-bottom:0!important;}.toolbar .buttons{margin-bottom:0!important;}.toolbar .button{color:#000!important;border:1px solid " + themeColor + "!important;margin-right:-1px!important;}.tabs.is-boxed ul{flex:none!important;border-bottom:none!important;}.tabs.is-boxed a{border:none!important;font-weight:normal!important;}.tabs.is-boxed ul{border-bottom:1px solid " + themeColor + "!important;}.tabs.is-boxed li.is-active a{background-color:" + themeColor + "!important;color:" + themeText + "!important;font-weight:bold!important;}.tabs,.tabs ul,.tabs a{border-bottom-color:" + themeColor + "!important;}.magnet-view{position:relative!important;}.magnet-view-menu{left:0!important;right:0!important;width:auto!important;min-width:100%!important;}.magnet-view-menu .dropdown-content{width:100%!important;}.magnet-view-menu button.dropdown-item.is-active{background-color:" + themeColor + "!important;color:" + themeText + "!important;}.magnet-view-menu button.dropdown-item:hover{background-color:" + themeColor + "!important;color:" + themeText + "!important;}");
                         $node.find("*").addBack().each((i, el) => {
                             let bg = getComputedStyle(el).backgroundColor;
                             if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent"
@@ -2046,8 +2093,8 @@
                         .sky-side-col *{max-width:100%!important;box-sizing:border-box;}
                         .sky-detail-columns{display:flex!important;align-items:flex-start;}
                         .sky-cover-column{flex:1 1 auto!important;max-width:none!important;min-width:0;}
-                        .sky-cover-column img.video-cover{width:100%!important;height:auto!important;}
-                        .sky-info-column{flex:0 0 330px!important;max-width:330px!important;}
+                        .sky-cover-column img.video-cover{width:100%!important;height:100%!important;object-fit:contain!important;}
+                        .sky-info-column{flex:0 0 240px!important;max-width:240px!important;}
                         .sky-side-col .movie-list{display:grid!important;grid-template-columns:repeat(3,1fr);gap:10px;}
                         .sky-side-col .movie-list .item{width:auto!important;max-width:none!important;margin:0!important;}
                         .sky-side-col .movie-list .item img{width:100%!important;height:auto!important;}
@@ -2055,7 +2102,7 @@
                         body.sky-javdb-detail{overflow-x:hidden;}
                         body.sky-javdb-detail .container{box-sizing:border-box!important;}
                         body.sky-javdb-detail h1,body.sky-javdb-detail h2{overflow-wrap:anywhere!important;}
-                        .sky-cover-column{max-width:calc(100% - 346px)!important;min-width:0!important;}
+                        .sky-cover-column{max-width:calc(100% - 256px)!important;min-width:0!important;}
                         .sky-cover-column img{max-width:100%!important;height:auto!important;}
                         @media (max-width:1250px){
                             .sky-side-col{position:static!important;width:auto!important;margin:16px 0!important;}
@@ -2083,9 +2130,11 @@
                         if (best) $stills = $(best).addClass("sky-stills");
                     }
                     // 边栏挂body，剧照在上、推荐在下，顶部与标题对齐
+                    let skySimple = GM_getValue('db_simple', 0);
                     let $sideCol = $(`<aside class="sky-side-col"></aside>`);
                     document.body.appendChild($sideCol[0]);
-                    if ($stills.length) {
+                    if (skySimple && $stills.length) { $stills.hide(); }
+                    if (!skySimple && $stills.length) {
                         $stills[0].style.setProperty("display", "grid", "important");
                         $stills[0].style.setProperty("grid-template-columns", "1fr 1fr 1fr 1fr", "important");
                         $stills[0].style.setProperty("gap", "8px", "important");
@@ -2229,8 +2278,35 @@
                         console.log("[Jav Plus] 推荐栏移入边栏:", sections.length);
                         return sections.length;
                     };
-                    moveRelated();
-                    [600, 1500, 3000].forEach(ms => setTimeout(moveRelated, ms));
+                    if (skySimple) {
+                        let hideRelated = () => {
+                            $(".movie-list").hide(); GM_addStyle(".video-detail > .columns:not([data-controller]){height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}");
+                            $("article.message.video-panel").filter((i, el) => /TA\(們\)還出演過|TA\(们\)还出演过|你可能也喜歡|你可能也喜欢/.test(el.textContent || "")).hide();
+                            $(".message-body").filter((i, el) => !$(el).find("img:visible,input,a:visible").length && $.trim(el.textContent || "").length < 5).closest("article.message").hide();
+                        };
+                        hideRelated(); [600,1500,3000].forEach(ms => setTimeout(hideRelated, ms));
+                        let $mag = $("#magnets-content").first();
+                        if ($mag.length) {
+                            let $block = $mag;
+                            for (let up = 0; up < 6; up++) { let $p = $block.parent(); if (!$p.length || $p.is($container) || $p.is("body")) break; $block = $p; if ($block.find(".tabs").length) break; }
+                            $block[0].style.setProperty("width", "100%", "important");
+                            $block[0].style.setProperty("max-width", "100%", "important");
+                            let $ctrl = $block.closest("[data-controller='movie-tab']"); $sideCol.append($ctrl.length ? $ctrl : $block);
+                            $sideCol[0].style.setProperty("background", "#fff", "important");
+                            $sideCol[0].style.setProperty("overflow-y", "auto", "important");
+                            $sideCol[0].style.setProperty("padding", "12px 0 12px 12px", "important");
+                            $sideCol[0].style.setProperty("box-sizing", "border-box", "important");
+                            let fitSide = () => { let mc = document.getElementById("magnets-content"); if (mc) { mc.style.setProperty("width", "100%", "important"); mc.style.setProperty("max-width", "100%", "important"); } let r = $detail[0].getBoundingClientRect(); let c = ($detail.find(".sky-detail-columns").first()[0] || $detail.find("img.video-cover").first()[0]).getBoundingClientRect(); let h = Math.max(0, window.innerHeight - c.top - Math.max(0, c.left)); $sideCol.css({top: (c.top + window.scrollY) + "px", height: h + "px"}); let lc = $detail.find(".sky-detail-columns").first()[0]; if (lc) { lc.style.setProperty("min-height", h + "px", "important"); let t = $detail.find("h2").first()[0] || document.querySelector(".video-detail h2"); if (t) { t.style.setProperty("width", lc.getBoundingClientRect().width + "px", "important"); t.style.setProperty("max-width", "100%", "important"); } } };
+                            fitSide(); requestAnimationFrame(fitSide); let fitN = 0; let fitTimer = setInterval(() => { fitSide(); if (++fitN > 30) clearInterval(fitTimer); }, 100); $detail.find("img.video-cover").first().on("load", fitSide); ["reviews","lists"].forEach(id => { let rev = document.getElementById(id); if (rev) { let loading = false; let loadMore = async () => { if (loading || rev.scrollTop + rev.clientHeight < rev.scrollHeight - 300) return; let btn = rev.querySelector("a.pagination-next"); if (!btn) return; loading = true; try { let html = await (await fetch(btn.href, {headers: {"X-Requested-With": "XMLHttpRequest"}})).text(); let doc = new DOMParser().parseFromString(html, "text/html"); let src = doc.querySelector("#" + id) || doc.body; let anchor = btn.closest("nav") || btn; let curArt = rev.querySelector("article"); let srcArt = src.querySelector("article"); if (curArt && srcArt) { [...srcArt.children].forEach(e => curArt.appendChild(document.importNode(e, true))); } else { [...src.children].filter(e => !e.querySelector("a.pagination-next") && !e.classList.contains("pagination")).forEach(e => rev.insertBefore(document.importNode(e, true), anchor)); } let next = src.querySelector("a.pagination-next"); if (next) btn.href = next.href; else anchor.remove(); } catch (e) {} loading = false; }; rev.addEventListener("scroll", loadMore); setInterval(() => { if (rev.offsetParent) loadMore(); }, 1000); } });
+                                let lastW = window.innerWidth; window.addEventListener("resize", () => { if (Math.abs(window.innerWidth - lastW) > 2) { lastW = window.innerWidth; fitSide(); } });
+                            
+                            GM_addStyle("html,body.sky-javdb-detail{overflow:hidden!important;}.sky-side-col{overflow:hidden!important;}.sky-side-col [data-controller='movie-tab'],.sky-side-col .column{height:100%!important;width:100%!important;max-width:100%!important;display:flex!important;flex-direction:column!important;}#tabs-container{flex:1!important;min-height:0!important;display:flex!important;flex-direction:column!important;}#magnets,#reviews,#lists{overflow-y:auto!important;flex:1!important;min-height:0!important;width:100%!important;max-width:100%!important;}#magnets-content,.sky-magnet-grid{width:100%!important;max-width:100%!important;}.sky-side-col *{max-width:100%!important;}.sky-side-col .column{padding-right:0!important;}#magnets .video-panel,#magnets .message-body{width:100%!important;max-width:100%!important;box-sizing:border-box!important;}#magnets{background:#f5f5f5!important;}#magnets .video-panel{background:transparent!important;}#magnets,#reviews,#lists{margin-right:-12px!important;padding-right:0!important;box-sizing:border-box!important;}@media (max-width:1250px){html,body.sky-javdb-detail{overflow:auto!important;}}");
+                                                    }
+                    } else {
+                        ["reviews","lists"].forEach(idn => { let rev = document.getElementById(idn); if (!rev) return; let loading = false, sized = false; let loadMore = async () => { if (loading || rev.scrollTop + rev.clientHeight < rev.scrollHeight - 300) return; let btn = rev.querySelector("a.pagination-next"); if (!btn) return; loading = true; try { let html = await (await fetch(btn.href, {headers: {"X-Requested-With": "XMLHttpRequest"}})).text(); let doc = new DOMParser().parseFromString(html, "text/html"); let src = doc.querySelector("#" + idn) || doc.body; let anchor = btn.closest("nav") || btn; let curArt = rev.querySelector("article"); let srcArt = src.querySelector("article"); if (curArt && srcArt) { [...srcArt.children].forEach(e => curArt.appendChild(document.importNode(e, true))); } let next = src.querySelector("a.pagination-next"); if (next) btn.href = next.href; else anchor.remove(); } catch (e) {} loading = false; }; rev.addEventListener("scroll", loadMore); GM_addStyle(".video-detail > .columns:not([data-controller]){height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}"); GM_addStyle("body.sky-javdb-detail section.section{padding-bottom:16px!important;}#magnets,#reviews,#lists{background:#f5f5f5!important;}#magnets .video-panel,#reviews .video-panel,#lists .video-panel{background:transparent!important;}"); let sizePanels = () => { let side3 = document.querySelector(".sky-side-col"); let tabs3 = document.querySelector(".tabs"); if (side3 && tabs3) { let hh3 = side3.getBoundingClientRect().bottom - 20 - tabs3.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id3 => { let p3 = document.getElementById(id3); if (p3 && hh3 > 100) { p3.style.setProperty("height", hh3 + "px", "important"); p3.style.setProperty("overflow-y", "auto", "important"); } }); } }; sizePanels(); requestAnimationFrame(sizePanels); let sizeN = 0; let sizeTimer = setInterval(() => { sizePanels(); if (++sizeN > 30) clearInterval(sizeTimer); }, 100); setInterval(() => { if (!rev.offsetParent) return; if (!sized) { let art = rev.querySelector("article"); let kids = art ? [...art.children].filter(e => e.getBoundingClientRect().height > 0) : []; if (kids.length > 1) { let side = document.querySelector(".sky-side-col"); let h = side ? side.getBoundingClientRect().bottom - rev.getBoundingClientRect().top : kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top; if (h > 100) { rev.style.setProperty("height", h + "px", "important"); rev.style.setProperty("overflow-y", "auto", "important"); sized = true; } } } loadMore(); let side2 = document.querySelector(".sky-side-col"); let tabs = document.querySelector(".tabs"); if (side2 && tabs) { let hh = side2.getBoundingClientRect().bottom - 20 - tabs.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id2 => { let p = document.getElementById(id2); if (p && hh > 100) { p.style.setProperty("height", hh + "px", "important"); p.style.setProperty("overflow-y", "auto", "important"); } }); } }, 1000); });
+                        moveRelated();
+                        [600, 1500, 3000].forEach(ms => setTimeout(moveRelated, ms));
+                    }
                     // 主内容限宽靠左：对容器及页面上所有.container的直属区块内联限宽，
                     // 搜索/热搜区块保持整行。内联!important避免被站点样式覆盖。
                     let limitWidth = (el) => {
@@ -2326,7 +2402,7 @@
                             $detailChild.before($pageTitle);
                             $pageTitle[0].style.setProperty("width", "100%", "important");
                             $pageTitle[0].style.setProperty("max-width", "100%", "important");
-                            $pageTitle[0].style.setProperty("margin", "16px auto 24px", "important");
+                            $pageTitle[0].style.setProperty("margin", "16px 0 24px", "important");
                             $pageTitle[0].style.setProperty("text-align", "left", "important");
                         }
                         // 移除封面下方灰白长条：隐藏内容为空的条状区块（剧照移走后留下的空壳等）
@@ -2371,6 +2447,7 @@
                     // 右侧区域顶端始终与左侧封面区顶端对齐，窗口宽高变化时实时重算
                     let alignSideTop = () => {
                         let $cover = $detail.find("img.video-cover").first();
+                        if (skySimple) return;
                         let top = $cover.length ? $cover.offset().top - 12 : $detail.offset().top;
                         $sideCol.css("top", top + "px");
                     };
@@ -2486,27 +2563,28 @@
                     $(".tabs.is-boxed").before(`<a name="maodian" style="position: relative;top: -60px;"></a>`);
                     // 加入排序与过滤功能
                     $('.tabs.is-boxed').append(`
-                        <div style="display: flex;">
-                            <div class="is-active" style="border: 1px solid #3273dc;">
-                                <a id="javtopusernum" href="#maodian" style="background-color: white;color: #3273dc;font-weight: bold;">
+                        <div style="display: flex;margin-left:16px;">
+                            <div class="is-active" style="border:none;">
+                                <a id="javtopusernum" href="#maodian" style="background-color: white;color: #000;font-weight: normal;">
                                     <span>评分人数排序</span>
                                 </a>
                             </div>
-                            <div class="is-active" style="border: 1px solid #3273dc;">
-                                <a id="javtopscore" href="#maodian" style="background-color: white;color: #3273dc;font-weight: bold;">
+                            <div class="is-active" style="border:none;">
+                                <a id="javtopscore" href="#maodian" style="background-color: white;color: #000;font-weight: normal;">
                                     <span>JAV评分排序</span>
                                 </a>
                             </div>
-                            <div style="border: 1px solid #3273dc;background-color: #f5f5f5;height: 2.8em;display: flex;">
-                                <a href="#maodian" style="color: #3273dc; font-weight: bold;">
-                                    <span>屏蔽评分人数&nbsp&lt;&nbsp</span>
+                            <div style="border:none;background-color: white;height: 2.8em;display: flex;">
+                                <a href="#maodian" style="color: #000; font-weight: normal;">
+                                    <span>评分人数＞</span>
                                 </a>
-                                <input id="offusernum" name="offusernum" class="input" placeholder="0&nbsp人数" min="0" max="9999" type="number"
+                                <input id="offusernum" name="offusernum" class="input" placeholder="0" min="0" max="9999" type="number"
                                         style="height: 1.5em;width: 5.5em;padding: 2px;margin: 0.6em 1em 0 0;">
                             </div>
                         </div>
                     `);
 
+                    (() => { let sortBtn = [...document.querySelectorAll("a,button")].find(e => /按發布日期排序|按发布日期排序/.test(e.textContent)); let rating = document.getElementById("javtopusernum"); if (sortBtn && rating) { let box = rating.parentElement.parentElement; let wrap = sortBtn.parentElement; if (box && wrap) { box.style.marginLeft = "16px"; box.style.verticalAlign = "top"; box.style.marginTop = "0"; box.style.display = "inline-flex"; box.style.alignItems = "stretch"; box.style.height = sortBtn.getBoundingClientRect().height + "px"; [...box.children].forEach(c => { c.style.height = "100%"; c.style.border = "none"; c.style.marginLeft = "-1px"; c.style.display = "flex"; c.style.alignItems = "center"; }); let third = box.querySelector("input").parentElement; if (third) { third.style.border = "1px solid " + GM_getValue('search_theme_color','#dbdbdb'); third.style.boxSizing = "border-box"; third.style.marginLeft = "-1px"; let ta = third.querySelector("a"); if (ta) { ta.style.setProperty("border", "none", "important"); ta.style.marginTop = "0"; } } let inp = box.querySelector("input"); if (inp) { inp.style.margin = "auto 12px auto 0"; inp.style.height = "24px"; } box.querySelectorAll("a").forEach(a => { a.style.setProperty("border", "1px solid " + GM_getValue('search_theme_color','#dbdbdb'), "important"); a.style.boxSizing = "border-box"; a.style.marginTop = "-1px"; a.style.display = "flex"; a.style.alignItems = "center"; a.style.padding = "0 12px"; a.style.height = "100%"; let navA2 = document.querySelector(".tabs.is-boxed ul a"); a.style.fontSize = navA2 ? getComputedStyle(navA2).fontSize : getComputedStyle(sortBtn).fontSize; if (navA2) box.style.height = navA2.getBoundingClientRect().height + "px"; }); let inp2 = box.querySelector("input"); if (inp2 && !inp2.nextElementSibling) { let unit = document.createElement("span"); unit.textContent = "人"; unit.style.marginRight = "12px"; inp2.after(unit); inp2.style.marginRight = "4px"; inp2.style.width = "2.5em"; inp2.style.appearance = "textfield"; inp2.style.backgroundColor = "#fff"; let thirdEl = inp2.parentElement; thirdEl.addEventListener("mouseenter", () => thirdEl.style.backgroundColor = GM_getValue('search_theme_color','#fff')); thirdEl.addEventListener("mouseleave", () => thirdEl.style.backgroundColor = "#fff"); } let ta2 = box.querySelector("input").parentElement.querySelector("a"); if (ta2) { ta2.style.setProperty("border", "none", "important"); ta2.style.marginTop = "0"; } wrap.style.display = "flex"; wrap.style.alignItems = "center"; wrap.appendChild(box); let tabsEl = document.querySelector(".tabs.is-boxed"); let toolbar = document.querySelector(".toolbar"); if (tabsEl && toolbar) { tabsEl.style.display = "flex"; tabsEl.style.alignItems = "flex-end"; tabsEl.style.width = "100%"; toolbar.style.marginLeft = "auto"; toolbar.style.marginBottom = "0"; toolbar.querySelectorAll(".button").forEach(b => { b.style.marginBottom = "0"; b.style.setProperty("border", "1px solid " + GM_getValue('search_theme_color','#dbdbdb'), "important"); let navA = tabsEl.querySelector("ul a"); if (navA) { b.style.height = navA.getBoundingClientRect().height + "px"; b.style.fontSize = getComputedStyle(navA).fontSize; } }); let sc = document.getElementById("search-bar-container"); if (sc) sc.style.setProperty("overflow", "visible", "important"); let fitTabs = () => { if (sc) tabsEl.style.width = sc.getBoundingClientRect().width + "px"; }; fitTabs(); let fitLayout = () => { fitTabs(); let ul = tabsEl.querySelector("ul"); if (ul && ul.getBoundingClientRect().width + 700 + 16 > tabsEl.clientWidth) { tabsEl.style.flexWrap = "wrap"; toolbar.style.marginLeft = "0"; toolbar.style.marginTop = "12px"; toolbar.style.flexBasis = "100%"; box.style.marginLeft = "0"; box.style.marginTop = "0"; } else { tabsEl.style.flexWrap = "nowrap"; toolbar.style.marginLeft = "auto"; toolbar.style.marginTop = "0"; toolbar.style.flexBasis = "auto"; box.style.marginLeft = "16px"; box.style.marginTop = "0"; } }; fitLayout(); window.addEventListener("resize", fitLayout); tabsEl.appendChild(toolbar); } } } })();
                     $('#javtopscore').click(() => {
                         let div_array = $(JAVDB_ITEM_SELECTOR);
                         div_array.sort((a, b) => {
@@ -2522,8 +2600,8 @@
                         });
                         // 删除Dom列表数据关系，重新添加排序数据
                         div_array.detach().appendTo("#waterfall");
-                        $('#javtopscore').css("background-color", "#3273dc").css("color", "white");
-                        $('#javtopusernum').css("background-color", "white").css("color", "#3273dc");
+                        $('#javtopscore').css({"background-color": GM_getValue('search_theme_color','#3273dc'), "color": GM_getValue('theme_text_color','#fff'), "font-weight": "bold"});
+                        $('#javtopusernum').css({"background-color": "white", "color": "#000", "font-weight": "normal"});
                     });
 
                     $('#javtopusernum').click(() => {
@@ -2541,8 +2619,8 @@
                         });
                         // 删除Dom列表数据关系，重新添加排序数据
                         div_array.detach().appendTo("#waterfall");
-                        $('#javtopusernum').css("background-color", "#3273dc").css("color", "white");
-                        $('#javtopscore').css("background-color", "white").css("color", "#3273dc");
+                        $('#javtopusernum').css({"background-color": GM_getValue('search_theme_color','#3273dc'), "color": GM_getValue('theme_text_color','#fff'), "font-weight": "bold"});
+                        $('#javtopscore').css({"background-color": "white", "color": "#000", "font-weight": "normal"});
                     });
 
                     $('#offusernum').change(() => {
@@ -2594,7 +2672,7 @@
                             .sky-magnet-item .column{width:auto!important;max-width:none!important;flex:none!important;}
                             .sky-magnet-item .buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;}
                             .sky-magnet-item .button{padding-left:.6em;padding-right:.6em;}
-                            @media (max-width:900px){.sky-magnet-grid>.sky-magnet-cell{flex-basis:calc((100% - 10px)/2)!important;max-width:calc((100% - 10px)/2)!important;}}
+                            .sky-side-col .sky-magnet-grid{width:100%!important;}.sky-side-col .sky-magnet-grid>.sky-magnet-cell{flex-basis:calc((100% - 20px)/3)!important;max-width:calc((100% - 20px)/3)!important;}@media (max-width:900px){.sky-magnet-grid>.sky-magnet-cell{flex-basis:calc((100% - 10px)/2)!important;max-width:calc((100% - 10px)/2)!important;}}
                             @media (max-width:560px){.sky-magnet-grid>.sky-magnet-cell{flex-basis:100%!important;max-width:100%!important;}}
                         `);
                         let $magnetItems = $("div.magnet-links .item, #magnets-content .item");
@@ -3909,9 +3987,9 @@
         Common.init();
         GM_addStyle(`
 			.tm-setting {display: flex!important;align-items: center;justify-content: flex-start;gap: 10px;padding-top: 10px;min-height: 30px;box-sizing: border-box;white-space: nowrap;text-align: left!important;font-size: 14px;}
-            .sky-settings-grid{width:348px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;column-gap:24px;}.sky-settings-grid>*{grid-column:1/-1;}.sky-settings-grid>.sky-half{grid-column:auto;}.tm-setting>.sky-color-dot{margin-left:0;margin-right:0;}.swal2-popup{font-size:14px!important;}.swal2-title{font-size:24px!important;}.tm-setting{font-size:14px!important;}.tm-text{font-size:14px!important;}.sky-label{width:120px;flex:none;text-align:right;font-weight:normal!important;}.sky-color-dot{width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;border:3px solid #ddd;box-sizing:border-box;display:inline-block;}.tm-setting input[type=color] {width: 56px;height: 30px;padding: 2px;box-sizing: border-box;cursor: pointer;}
+            .sky-settings-grid{width:300px;max-width:100%;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;column-gap:24px;}.sky-settings-grid>*{grid-column:1/-1;}.sky-settings-grid>.sky-half{grid-column:auto;}.tm-setting>.sky-color-dot{margin-left:0;margin-right:0;}.swal2-popup{font-size:14px!important;}.swal2-title{font-size:24px!important;}.tm-setting{font-size:14px!important;}.tm-text{font-size:14px!important;}#theme_circles{flex-wrap:wrap!important;}#theme_circles>*:nth-child(5){margin-left:130px!important;}.sky-label{width:120px;flex:none;text-align:right;font-weight:normal!important;}.sky-color-dot{width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;border:3px solid #ddd;box-sizing:border-box;display:inline-block;}.tm-setting input[type=color] {width: 56px;height: 30px;padding: 2px;box-sizing: border-box;cursor: pointer;}
             .tm-checkbox {width: 16px;height: 16px;}
-			.tm-text {flex: none;width: 218px;margin-left: 0;min-width: 0;height: 30px;padding: 0 8px;box-sizing: border-box;font-size: 15px;}
+			.tm-text {flex: none;width: 170px;margin-left: 0;min-width: 0;height: 30px;padding: 0 8px;box-sizing: border-box;font-size: 15px;}
 		`);
 
         // 判断是否指定页面
