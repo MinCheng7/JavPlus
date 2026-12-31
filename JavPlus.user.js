@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.3.55
+// @version      1.4.69
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -20,9 +20,9 @@
 // 3. 115 片库本地缓存：有片缓存 30 天、无片缓存 1 天；列表页先查缓存，未缓存的滚动到附近才逐个排队查询
 //    （间隔 350ms）；点「115离线」自动失效该番号缓存，Tampermonkey 菜单可清除全部缓存。
 // 4. 115 离线结果在页面右上角提示：成功「已加入云下载」，失败显示具体原因，不再自动刷新页面。
-// 5. 设置融合在一个界面，内分 JavDB设置 / JavBus设置 两个标签，在对应网站打开时默认展示对应设置；
+// 5. 设置融合在一个界面单页显示（无导航标签），标题「脚本设置」背景跟随主题背景且无圆角；
 //    颜色设置分组在上（主题色/主题文字/瀑布流文字/已点影片文字），标签右对齐不加粗、小标题加粗，
-//    主题色六个圆形色块每行三个，标签与保存按钮背景跟随主题色；两站打开设置字号一致。
+//    主题背景/主题文字独立设置并共用于两站，六个圆形色块每行三个，标题与保存随主题实时生效；两站设置字号一致、卡片紧凑。
 // 【JavDB】
 // 6. 详情页左右两栏：左侧封面/影片信息/磁链/评论，右侧约 1/3 为剧照（每行四个，顶部与封面区对齐），
 //    下方接「TA(們)還出演過」「你可能也喜歡」两栏推荐（各自一行四个）；标题单独一行，
@@ -46,7 +46,7 @@
 //     限流页「Please take a rest.」自动退避重试（45/90/180 秒，最多 3 次）。
 // 11. 移除顶部推广信息行与右下角「磁鏈下載」/「TOP」；详情页打开时防闪烁（先隐藏、布局完成后显示）；
 //     点击评论时隐藏左下角「加载中」提示。
-// 12. 详情页简洁模式（设置里开启）：不显示剧照/推荐且图片不请求、省加载，磁链/短评/相关清单
+// 12. JavDB简洁模式（设置里开启）：不显示剧照/推荐且图片不请求、省加载，磁链/短评/相关清单
 //     移到右侧区域（磁链每行三个），导航固定、面板内部滑动，左右卡片顶底对齐并向下延长
 //     （底边距与左卡左距一致），一屏显示全时无滑动条，窄宽竖排时恢复整体滑动。
 // 13. 短评/相关清单/评论下滑瀑布流续载（接下一页内容、不翻页）；相关清单每行四个、
@@ -59,12 +59,12 @@
 //     新影片在下方依次追加、从左到右日期递减；窗口缩小时卡片不自适应、左右拖动查看；
 //     横版封面直接请求、不先加载海报，网格布局提前注入、慢网不先闪竖排。
 //     搜索页上方提示条、白色导航栏与卡片行两端对齐，结果不足一行时卡片左对齐。
-// 15. 导航栏加入「高清」「字幕」，移除 VR / FC2 入口、汉堡图标与广告；
+// 15. 导航栏加入「高清」「字幕」，移除 VR / FC2 / 类别 / 欧美入口、汉堡图标、广告与底部黑色横幅；导航背景/文字跟随主题，选中/悬停灰白半透明无圆角，下拉跟随主题；女优页保持原生每行十一个；语言默认中文；论坛导航项移除、链接新标签打开；
 //     全局字体、瀑布流字号、瀑布流与已点影片文字颜色可自定义（默认黑字、已点 #C81919）。
 // 16. 详情页仿 JavDB 双栏：标题单独一行，左侧封面/影片信息（约 66%），磁链在封面信息下方；
 //     右侧样品图像独立卡片（每行四个），下方论坛热帖独立卡片（每行两个、封面撑满）；
 //     同类影片显示横版封面（每行三个，番号加粗在标题上方，标题单行省略），宽度与磁链卡片一致。
-// 17. 磁链每行最多四个卡片（最小宽度时上下单列排列），复制/115离线为蓝色按钮；
+// 17. 磁链每行最多四个卡片（最小宽度时上下单列排列），复制/115离线背景与文字跟随主题，刷新时一出现就是横排卡片；JavBus简洁模式（设置开启）移除同类影片/论坛热帖/磁力投稿，同类影片普通模式标题与列表同入白色卡片；
 //     磁链区与封面信息区左右对齐，投稿输入框保留原生（点加号出现）；
 //     移除封面下方区域与「投放廣告」行，评分显示为「JavDB评分」。
 // 保留的原有功能：列表瀑布流无限滚动、已阅番号标色、评分展示、磁链聚合搜索、115 离线下载、各站互跳链接。
@@ -102,6 +102,7 @@
 // @grant        GM_registerMenuCommand
 // @grant        GM_info
 // @grant        GM_openInTab
+// @grant        GM_webRequest
 
 // @connect      *
 // @copyright    hobby 2016-12-18
@@ -110,19 +111,22 @@
 // ==/UserScript==
 /* jshint -W097 */
 (function () {
-    // 最早隐藏详情页并预置主题色，避免初始页面闪烁
-    if (/\/v\//.test(location.pathname)) {
+    // JavDB 详情页保留原有防闪烁逻辑，JavBus 不再隐藏整个页面
+    if (/\/v\//.test(location.pathname) &&
+        !/bus|javsee|seejav/i.test(location.hostname)) {
         document.documentElement.style.visibility = "hidden";
-        setTimeout(() => { document.documentElement.style.visibility = ""; }, 1500);
+        setTimeout(() => {
+            document.documentElement.style.visibility = "";
+        }, 1500);
     }
 
     // JavBus 封面在图片请求发出前就改成横版封面，避免先加载海报再替换
     if (/bus|javsee|seejav/i.test(location.hostname)) {
+        if (typeof GM_webRequest === 'function') GM_webRequest([{selector:{include:'*://www.javbus.com/pics/thumb/*'},action:{redirect:{from:'(.*)/pics/thumb/(.*)\.jpg',to:'$1/pics/cover/$2_b.jpg'}}}],()=>{});
         let fixImg = (img) => {
             let src = img.getAttribute && img.getAttribute('src');
             if (src && src.includes('/pics/thumb/')) img.setAttribute('src', src.replace('/pics/thumb/', '/pics/cover/').replace(/(\.jpe?g)$/i, '_b$1'));
         };
-        GM_addStyle('#waterfall_h{display:grid!important;grid-template-columns:repeat(6,310px)!important;justify-content:center!important;gap:8px!important;grid-auto-flow:row!important;min-width:1840px!important;}#waterfall_h .item{position:static!important;margin:0!important;}#waterfall_h .movie-box{margin:0!important;}');
         new MutationObserver((muts) => {
             for (let m of muts) {
                 if (m.type === 'attributes') fixImg(m.target);
@@ -132,6 +136,68 @@
                 });
             }
         }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['src']});
+                GM_addStyle('#toptb .nav-title{display:none!important;}'); GM_addStyle('#search-loading,#movie-loading{display:none!important;}#waterfall_h{visibility:hidden!important;}'); setTimeout(()=>GM_addStyle('#waterfall_h{visibility:visible!important;}'),600);
+
+        GM_addStyle(`
+            /* 整个磁链表格使用四列网格 */
+            html body table#magnet-table {
+                display: grid !important;
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+                grid-auto-flow: row !important;
+                gap: 10px !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                visibility: hidden !important;
+                box-sizing: border-box !important;
+            }
+
+            /* 所有 tbody 取消独立布局，让磁链卡片统一参与网格 */
+            html body table#magnet-table > tbody {
+                display: contents !important;
+            }
+
+            /* 每条磁链卡片 */
+            html body table#magnet-table tr {
+                display: block !important;
+                width: auto !important;
+                min-width: 0 !important;
+                margin: 0 !important;
+                padding: 10px !important;
+                background: #fff !important;
+                border: 1px solid #ddd !important;
+                border-radius: 8px !important;
+                box-sizing: border-box !important;
+            }
+
+            /* 卡片内容 */
+            html body table#magnet-table td {
+                display: block !important;
+                width: 100% !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+                overflow-wrap: anywhere !important;
+            }
+
+            /* 复制和115离线按钮 */
+            html body table#magnet-table td:nth-child(4),
+            html body table#magnet-table td:nth-child(5) {
+                display: inline-block !important;
+                width: auto !important;
+            }
+
+            /* 只隐藏第一个 tbody 中的表头，不影响其他磁链 */
+            html body table#magnet-table > tbody:first-of-type > tr:first-child {
+                display: none !important;
+            }
+        `);
+
+        if (/actress/i.test(location.pathname)) {
+            GM_addStyle('body #waterfall_h.row{display:block!important;width:100%!important;min-width:0!important;margin:0!important;}#waterfall{min-width:100%!important;display:grid!important;grid-template-columns:repeat(11,minmax(0,1fr))!important;width:100%!important;height:auto!important;gap:12px!important;}#waterfall_h .item{position:static!important;margin:0!important;width:auto!important;min-width:0!important;}#waterfall_h .movie-box{width:100%!important;margin:0!important;box-sizing:border-box!important;}');
+        }
+
+        if (!/actress/i.test(location.pathname)) {
+            GM_addStyle('body #waterfall_h,body #waterfall{display:grid!important;grid-template-columns:repeat(6,310px)!important;justify-content:center!important;gap:8px!important;grid-auto-flow:row!important;min-width:1840px!important;}#waterfall_h .item,#waterfall .item{position:static!important;margin:0!important;float:none!important;}#waterfall_h .movie-box{margin:0!important;width:310px!important;box-sizing:border-box!important;}body #waterfall .photo-frame,body #waterfall_h .photo-frame{width:calc(100% - 16px)!important;margin:0 auto!important;aspect-ratio:800/610!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;}#waterfall .photo-frame img,#waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;}#waterfall_h img[src*="/pics/thumb/"]{visibility:hidden!important;}');
+        }
     }
 
     // JavDB 简洁模式：剧照/推荐图片在请求前就去掉地址，省加载
@@ -307,34 +373,30 @@
                 scroll_true = "checked";
             }
 
-            let dom = `<div class="sky-settings-grid">
-                       <div class="tm-setting sky-javbus-row" style="font-weight:bold!important;font-size:15px;padding-top:16px;margin-left:0;">颜色设置</div>
-                       <label class="tm-setting sky-javbus-row"><span class="sky-label">瀑布流文字</span><span class="sky-color-dot" style="background:${GM_getValue('bus_color','#000000')};overflow:hidden;position:relative;"><input type="color" id="bus_color" value="${GM_getValue('bus_color','#000000')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
-                       <label class="tm-setting sky-javbus-row"><span class="sky-label">已点影片文字</span><span class="sky-color-dot" style="background:${GM_getValue('bus_visited','#C81919')};overflow:hidden;position:relative;"><input type="color" id="bus_visited" value="${GM_getValue('bus_visited','#C81919')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
+            let dom = `<div class="sky-settings-grid" style="min-height:0;">
+                       
                        <label class="tm-setting"><span class="sky-label">javbus网址</span><input type="text" id="javbus_url" class="tm-text" value="${GM_getValue('javbus_url')}"></label>
-                       <label class="tm-setting sky-javbus-row"><span class="sky-label">全局字体</span><select id="bus_font" class="tm-text">${['默认','微软雅黑','苹方-简','MiSans','思源黑体','宋体'].map(f=>`<option value="${f}" ${GM_getValue('bus_font','默认')===f?'selected':''}>${f}</option>`).join('')}</select></label>
-                       <label class="tm-setting sky-javbus-row"><span class="sky-label">瀑布流字号</span><input type="number" id="bus_size" class="tm-text" min="10" max="24" value="${GM_getValue('bus_size',14)}"></label>
-                       <div class="tm-setting sky-javdb-row" style="font-weight:bold!important;font-size:15px;padding-top:16px;margin-left:0;">颜色设置</div>
                        <div class="tm-setting" id="theme_circles" style="justify-content:flex-start;gap:10px;">
-                         <span class="sky-label">主题色</span>
+                         <span class="sky-label">主题背景</span>
                          <span class="theme-off" title="不启用" style="width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('theme_enabled', GM_getValue('search_theme_color','') ? 1 : 0) ? '#ddd' : '#333'};box-sizing:border-box;background:linear-gradient(to top right,transparent calc(50% - 1.5px),#e11d48 calc(50% - 1.5px),#e11d48 calc(50% + 1.5px),transparent calc(50% + 1.5px)),#fff;"></span>
                          ${[['原生颜色','#2F80ED'],['JavDB','#EE008C'],['bilibili','#FF6699'],['pornhub','#FF9000']].map(([n,c]) => `<span class="theme-circle" data-color="${c}" title="${n} ${c}" style="width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;background:${c};cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('search_theme_color','').toUpperCase()===c?'#333':'#ddd'};box-sizing:border-box;"></span>`).join('')}
                          <span class="sky-color-dot" id="theme_custom_dot" title="自定义颜色" style="background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);overflow:hidden;position:relative;"><input type="color" id="search_theme_custom" value="#FFFFFF" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span>
                                                 </div>
                        <div class="tm-setting" style="justify-content:flex-start;gap:10px;">
                          <span class="sky-label">主题文字</span>
-                         ${[['白色','#FFFFFF'],['黑色','#000000']].map(([n,c]) => `<span class="text-circle" data-color="${c}" title="${n}" style="width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;background:${c};cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('theme_text_color','#FFFFFF')===c?'#EE008C':'#ddd'};box-sizing:border-box;"></span>`).join('')}
+                         ${[['白色','#FFFFFF'],['黑色','#000000']].map(([n,c]) => `<span class="text-circle" data-color="${c}" title="${n}" style="width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;background:${c};cursor:pointer;display:inline-block;border:3px solid ${GM_getValue('theme_text_color','#FFFFFF')===c?'#90EE90':'#ddd'};box-sizing:border-box;"></span>`).join('')}
                        </div>
                        <label class="tm-setting"><span class="sky-label">瀑布流文字</span><span class="sky-color-dot" style="background:${GM_getValue('flow_color','#3273dc')};overflow:hidden;position:relative;"><input type="color" id="flow_color" value="${GM_getValue('flow_color','#3273dc')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
                        <label class="tm-setting"><span class="sky-label">已点影片文字</span><span class="sky-color-dot" style="background:${GM_getValue('flow_visited','#8a8a8a')};overflow:hidden;position:relative;"><input type="color" id="flow_visited" value="${GM_getValue('flow_visited','#8a8a8a')}" style="position:absolute;inset:-10px;width:60px;height:60px;opacity:0;cursor:pointer;"></span></label>
                     <label class="tm-setting"><span class="sky-label">javdb网址</span><input type="text" id="javdb_url" class="tm-text" value="${GM_getValue('javdb_url')}"></label>
                        <label class="tm-setting"><span class="sky-label">全局字体</span><select id="flow_font" class="tm-text">${['默认','微软雅黑','苹方-简','MiSans','思源黑体','宋体'].map(f=>`<option value="${f}" ${GM_getValue('flow_font','默认')===f?'selected':''}>${f}</option>`).join('')}</select></label>
                        <label class="tm-setting"><span class="sky-label">瀑布流字号</span><input type="number" id="flow_size" class="tm-text" min="10" max="24" value="${GM_getValue('flow_size',14)}"></label>
-                       <label class="tm-setting"><span class="sky-label">详情页简洁模式</span><input type="checkbox" id="db_simple" ${GM_getValue('db_simple',0) ? 'checked' : ''} class="tm-checkbox"></label>
+                       <label class="tm-setting"><span class="sky-label">JavDB简洁模式</span><input type="checkbox" id="db_simple" ${GM_getValue('db_simple',0) ? 'checked' : ''} class="tm-checkbox"></label>
+                       <label class="tm-setting"><span class="sky-label">JavBus简洁模式</span><input type="checkbox" id="bus_simple" ${GM_getValue('bus_simple',0) ? 'checked' : ''} class="tm-checkbox"></label>
                     </div>`;
             let $dom = $(dom);
-            $dom.find('#javdb_url,#theme_circles,#flow_font,#flow_size,#flow_color,#flow_visited,#db_simple').closest('label,div').addClass('sky-javdb-row');
-            $dom.find('.text-circle').closest('div').addClass('sky-javdb-row');
+            (() => { let grid = $dom[0]; let colorRows = [...grid.querySelectorAll('#theme_circles,.text-circle,#flow_color,#flow_visited,#flow_font,#flow_size')].map(e => e.closest('label,div.tm-setting')).filter((v,i,a)=>v&&a.indexOf(v)===i); let divider = document.createElement('div'); divider.style.cssText = 'border-top:1px solid #ddd;margin:12px 0 4px;'; let heads = [...grid.querySelectorAll('div.tm-setting')].filter(e => e.textContent.trim() === '样式设置');   heads.forEach(h => h.remove()); colorRows.forEach(r => { r.classList.add('sky-color-row'); grid.appendChild(r); }); let div2 = document.createElement('div'); div2.className='sky-color-row'; div2.style.cssText='border-top:1px solid #ddd;margin:12px 0 4px;'; grid.appendChild(div2); ['javdb_url','db_simple','javbus_url','bus_simple'].forEach(id=>{let e=grid.querySelector('#'+id); if(e){let r=e.closest('label,div.tm-setting'); r.classList.remove('sky-javdb-row','sky-javbus-row'); r.classList.add('sky-color-row'); grid.appendChild(r);}}); let spacer = document.createElement('div'); spacer.className = 'tm-setting sky-javbus-row'; spacer.style.height = '0px'; grid.appendChild(spacer); })();
+            $dom.find('#javdb_url,#db_simple').closest('label,div').addClass('sky-javdb-row');
             $dom.find('#javbus_url').closest('label').addClass('sky-javbus-row');
             let themeEnabled = GM_getValue('theme_enabled', GM_getValue('search_theme_color','') ? 1 : 0) ? 1 : 0;
             let selectedTheme = GM_getValue('search_theme_color', '') || '#2F80ED';
@@ -342,19 +404,20 @@
             let $tabs = $('<div style="display:flex;gap:8px;margin-bottom:2px;justify-content:center;"></div>');
             let showSite = (which) => {
                 site = which;
-                $dom.find('.sky-javdb-row').each((i, el) => el.style.setProperty('display', which === 'javdb' ? 'flex' : 'none', 'important'));
-                $dom.find('.sky-javbus-row').each((i, el) => el.style.setProperty('display', which === 'javbus' ? 'flex' : 'none', 'important'));
+                $dom.find('.sky-javdb-row').each((i, el) => el.style.setProperty('display', 'flex', 'important'));
+                $dom.find('.sky-javbus-row').each((i, el) => el.style.setProperty('display', 'flex', 'important'));
+                $dom.find('.sky-color-row').each((i, el) => el.style.setProperty('display', 'flex', 'important'));
                 $tabs.children().css({background:'#eee',color:'#333'});
                 $tabs.find('[data-site="' + which + '"]').css({background:selectedTheme,color:selectedText});
-                let $cf = $('.swal2-confirm'); if ($cf.length) $cf.css({background:selectedTheme,color:selectedText});
+                let $tt = $('.swal2-title'); if ($tt.length) { $tt[0].style.setProperty('background',selectedTheme,'important'); $tt[0].style.setProperty('color',selectedText,'important'); } let $cf = $('.swal2-confirm'); if ($cf.length) { $cf[0].style.setProperty('background',selectedTheme,'important'); $cf[0].style.setProperty('color',selectedText,'important'); $cf[0].style.setProperty('border','none','important'); $cf[0].style.setProperty('box-shadow','none','important'); }
             };
-            ['javdb','javbus'].forEach((which) => {
-                let $b = $('<button type="button"></button>').text(which === 'javdb' ? 'JavDB设置' : 'JavBus设置').attr('data-site', which);
-                $b.css({flex:1,padding:'6px',border:'none',borderRadius:'6px',cursor:'pointer'});
+            ['color','javdb','javbus'].forEach((which) => {
+                let $b = $('<button type="button"></button>').text(which === 'javdb' ? 'JavDB设置' : which === 'javbus' ? 'JavBus设置' : '样式设置').attr('data-site', which);
+                $b.css({flex:1,padding:'6px',whiteSpace:'nowrap',height:'40px',border:'none',borderRadius:'6px',cursor:'pointer'});
                 $b.on('click', () => showSite(which));
                 $tabs.append($b);
             });
-            $dom.prepend($tabs);
+            $tabs.hide(); $dom.prepend($tabs);
             showSite(site);
             $dom.find('.theme-circle').on('click', function () {
                 selectedTheme = $(this).data('color');
@@ -367,7 +430,7 @@
             $dom.find('.text-circle').on('click', function () {
                 selectedText = $(this).data('color');
                 $dom.find('.text-circle').css('border-color', '#ddd');
-                $(this).css('border-color', '#EE008C');
+                $(this).css('border-color', '#90EE90');
                 showSite(site);
             });
             $dom.find('#search_theme_custom').on('input', function () {
@@ -386,12 +449,13 @@
             $dom.on('input', '.sky-color-dot input[type=color]', function () {
                 $(this).closest('.sky-color-dot').css('background', this.value);
             });
+            GM_addStyle('.swal2-confirm{color:' + selectedText + '!important;border:none!important;box-shadow:none!important;}.swal2-popup{overflow:hidden!important;}.swal2-content{margin-top:14px!important;}.swal2-header{padding:0!important;align-items:stretch!important;margin:-17.5px -17.5px 0!important;}.swal2-title{margin:0!important;background:' + selectedTheme + '!important;color:' + selectedText + '!important;display:block!important;align-self:stretch!important;width:auto!important;text-align:center!important;box-sizing:border-box!important;padding:14px!important;border-radius:0!important;justify-content:center!important;}');
             Swal.fire({
                 title: '脚本设置',
                 html: $dom[0],
                 confirmButtonText: '保存',
                 confirmButtonColor: selectedTheme,
-                didOpen: () => { $('.swal2-confirm').css({background:selectedTheme,color:selectedText}); },
+                didOpen: () => { $('.swal2-confirm').css({background:selectedTheme,color:selectedText}); $('.swal2-title').css({background:selectedTheme,color:selectedText,width:'100%',boxSizing:'border-box',padding:'10px',borderRadius:'6px'}); },
                 width: 430
             }).then((result) => {
                 if (result.value) {
@@ -403,7 +467,7 @@
                     GM_setValue('theme_text_color', selectedText);
                     if ($('#flow_font').length) GM_setValue('flow_font', $('#flow_font').val());
                     if ($('#flow_size').length) GM_setValue('flow_size', $('#flow_size').val());
-                    if ($('#db_simple').length) GM_setValue('db_simple', $('#db_simple')[0].checked ? 1 : 0);
+                    if ($('#db_simple').length) GM_setValue('db_simple', $('#db_simple')[0].checked ? 1 : 0); if ($('#bus_simple').length) GM_setValue('bus_simple', $('#bus_simple')[0].checked ? 1 : 0);
                     if ($('#flow_color').length) GM_setValue('flow_color', $('#flow_color').val());
                     if ($('#flow_visited').length) GM_setValue('flow_visited', $('#flow_visited').val());
                     if ($('#bus_font').length) GM_setValue('bus_font', $('#bus_font').val());
@@ -1378,21 +1442,76 @@
 
 
         /**
-         * javbus详情页磁链列表增加复制、115离线快捷键功能函数
+         * JavBus 详情页磁链列表增加复制、115离线快捷键
+         * 支持重复调用，不重复添加按钮和事件
          */
         static javbusUs() {
-            $('#magnet-table tbody tr td[colspan="4"]').attr("colspan", "5");
-            let tr_array = $('#magnet-table tr[height="35px"]');
-            for (var i = 0; i < tr_array.length; i++) {
-                let trEle = tr_array[i];
-                let magnetUrl = $(trEle).find("td a")[0].href;
-                $(trEle).append("<td style='text-align:center;'><div><a class='nong-copy' href='" + magnetUrl + "'>复制</a></div></td>");
-                $(trEle).append("<td><div class='nong-offline'><a class='nong-offline-download' target='_blank' "
-                    + "href='http://115.com/?tab=offline&amp;mode=wangpan'>115离线</a></div></td>");
-                $(trEle).attr("maglink", magnetUrl);
-                $(trEle).find(".nong-copy")[0].addEventListener('click', thirdparty.nong.magnet_table.handle_event, false);
-                $(trEle).find(".nong-offline-download")[0].addEventListener('click', thirdparty.nong.magnet_table.handle_event, false);
-            }
+            const table = document.querySelector('#magnet-table');
+            if (!table) return;
+
+            // 修正合并单元格
+            table.querySelectorAll('td[colspan="4"]').forEach(td => {
+                td.setAttribute('colspan', '5');
+            });
+
+            // 只处理真正的磁链数据行
+            const rows = table.querySelectorAll('tr[height="35px"]');
+
+            rows.forEach(tr => {
+                const link = tr.querySelector('td a');
+                if (!link || !link.href) return;
+
+                const magnetUrl = link.href;
+
+                // 保存磁链地址
+                tr.setAttribute('maglink', magnetUrl);
+
+                // 复制按钮：不存在时才添加
+                if (!tr.querySelector('.nong-copy')) {
+                    const td = document.createElement('td');
+                    td.style.textAlign = 'center';
+
+                    const div = document.createElement('div');
+                    const a = document.createElement('a');
+
+                    a.className = 'nong-copy';
+                    a.href = magnetUrl;
+                    a.textContent = '复制';
+
+                    div.appendChild(a);
+                    td.appendChild(div);
+                    tr.appendChild(td);
+                }
+
+                // 115离线按钮：不存在时才添加
+                if (!tr.querySelector('.nong-offline-download')) {
+                    const td = document.createElement('td');
+                    const div = document.createElement('div');
+                    const a = document.createElement('a');
+
+                    div.className = 'nong-offline';
+                    a.className = 'nong-offline-download';
+                    a.target = '_blank';
+                    a.href = 'http://115.com/?tab=offline&mode=wangpan';
+                    a.textContent = '115离线';
+
+                    div.appendChild(a);
+                    td.appendChild(div);
+                    tr.appendChild(td);
+                }
+
+                // 事件只绑定一次
+                tr.querySelectorAll('.nong-copy, .nong-offline-download').forEach(a => {
+                    if (a.dataset.skyEventBound === '1') return;
+
+                    a.dataset.skyEventBound = '1';
+                    a.addEventListener(
+                        'click',
+                        thirdparty.nong.magnet_table.handle_event,
+                        false
+                    );
+                });
+            });
         }
 
         /**
@@ -1575,6 +1694,7 @@
 
 
         static javBusScript() {
+            GM_addStyle('footer,.footer{display:none!important;}#toptb .nav-title{display:none!important;}'); if(location.pathname.includes('/forum')) document.querySelectorAll('a[href]').forEach(a=>{a.target='_blank';a.rel='noopener';}); if (GM_getValue('bus_simple',0)) GM_addStyle('body #related-waterfall.mb20,body .sky-forum-card,body .sky-related-card{display:none!important;}h4:has(+#related-waterfall),#mag-submit-show,#mag-submit{display:none!important;}'); if (GM_getValue('theme_enabled',1)) GM_addStyle(".navbar,.navbar-default{border:none!important;background-color:" + GM_getValue('search_theme_color','#3273dc') + "!important;background-image:none!important;}.navbar a,.navbar-nav li a{color:" + GM_getValue('theme_text_color','#fff') + "!important;}.navbar-nav li.active a{background-color:rgba(255,255,255,.35)!important;background-image:none!important;box-shadow:none!important;border-radius:0!important;font-weight:bold!important;}.navbar-nav li a:hover{background-color:rgba(255,255,255,.35)!important;background-image:none!important;box-shadow:none!important;border-radius:0!important;}.navbar-nav li.open a{background-color:rgba(255,255,255,.35)!important;background-image:none!important;box-shadow:none!important;}.navbar .dropdown-menu{padding:0!important;background-color:" + GM_getValue('search_theme_color','#3273dc') + "!important;}.navbar .dropdown-menu li a:hover{background-color:rgba(255,255,255,.35)!important;background-image:none!important;}.navbar .dropdown-menu li a{background-color:" + GM_getValue('search_theme_color','#3273dc') + "!important;color:" + GM_getValue('theme_text_color','#fff') + "!important;}"); document.querySelectorAll(".navbar-nav li a").forEach(a => { if (a.textContent.includes("類別") || a.textContent.includes("类别") || a.textContent.includes("歐美") || a.textContent.includes("欧美")) a.parentElement.remove(); }); document.querySelectorAll("a").forEach(a => { if (a.textContent.trim() === "English" && a.getAttribute("href") === "#") a.innerHTML = a.innerHTML.replace("English", "中文"); }); if (/^\/en(\/|$)/.test(location.pathname)) { location.replace(location.pathname.replace(/^\/en/, "") + location.search + location.hash); return; }
             let a3 = this.waterfallButton();
             if ((/(JavBus|AVMOO|AVSOX)/g).test(document.title) || $("footer:contains('JavBus')").length) {
                 GM_addStyle(`
@@ -1582,10 +1702,10 @@
                     .screencap img{width:100%;max-width:1000px;}
                 `);
                 (() => {
-                    let font = GM_getValue('bus_font', '默认');
-                    let size = GM_getValue('bus_size', 14);
-                    let color = GM_getValue('bus_color', '#000000');
-                    let visited = GM_getValue('bus_visited', '#C81919');
+                    let font = GM_getValue('flow_font', '默认');
+                    let size = GM_getValue('flow_size', 14);
+                    let color = GM_getValue('flow_color', '#000000');
+                    let visited = GM_getValue('flow_visited', '#C81919');
                     GM_addStyle(`
                         body,body *:not(.glyphicon){${font!=='默认'?`font-family:"${font}",sans-serif!important;`:''}}
                         #waterfall_h .item,#waterfall_h .item *{font-size:${size}px!important;}
@@ -1624,7 +1744,7 @@
                     };
                     GM_addStyle('#waterfall_h{display:grid!important;grid-template-columns:repeat(10,1fr);gap:12px;align-items:start;grid-auto-flow:row!important;}body.sky-uncensored{overflow-x:auto!important;}body.sky-uncensored .container-fluid,body.sky-uncensored .row{padding-left:16px!important;padding-right:16px!important;margin:0!important;min-width:1872px!important;}body.sky-uncensored #waterfall_h{display:grid!important;grid-template-columns:repeat(6,310px)!important;justify-content:center!important;gap:8px!important;grid-auto-flow:row!important;padding:0!important;min-width:1840px!important;width:auto!important;height:auto!important;margin:0 auto!important;}body.sky-uncensored .photo-info{height:auto!important;overflow:visible!important;}body.sky-uncensored .photo-info span>div{height:26px!important;min-height:26px!important;overflow:visible!important;}body.sky-uncensored #waterfall_h{grid-auto-flow:row!important;}body.sky-uncensored .sky-bus-title{-webkit-line-clamp:2!important;height:calc(1.4em * 2)!important;line-height:1.4!important;}body.sky-uncensored #waterfall_h .photo-frame{margin:0 auto!important;width:calc(100% - 16px)!important;} .movie-box{padding-top:8px!important;box-sizing:border-box!important;} body.sky-uncensored #waterfall_h .item{margin:0!important;display:block!important;width:100%!important;min-width:0!important;height:auto!important;box-sizing:border-box!important;}body.sky-uncensored #waterfall_h img{max-width:100%!important;width:100%!important;height:auto!important;}body.sky-uncensored #waterfall_h{padding-top:16px!important;}body.sky-uncensored #waterfall_h .item,body.sky-uncensored .movie-box{padding-top:0!important;margin-top:0!important;}body.sky-uncensored .movie-box{display:block!important;width:100%!important;box-sizing:border-box!important;}body.sky-uncensored .photo-frame{width:100%!important;aspect-ratio:800/610!important;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}body.sky-uncensored #waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;object-position:center!important;background:#fff!important;}#waterfall_h .item,#waterfall .item{position:static!important;top:auto!important;left:auto!important;width:auto!important;height:auto!important;margin:0!important;float:none!important;} .sky-bus-title{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important;}.sky-bus-code{font-weight:bold!important;display:inline-block!important;}.item-tag{float:right!important;margin-top:18px!important;} .sky-bus-code{margin-top:6px!important;} .sky-bus-date{display:block!important;margin-top:-4px!important;padding-bottom:2px!important;line-height:1.2!important;}#waterfall_h .photo-frame{aspect-ratio:800/610!important;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}#waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;object-position:center!important;}#waterfall_h .item-tag{float:right!important;margin-top:18px!important;}#waterfall_h .sky-bus-tags{float:right!important;margin-top:18px!important;}#waterfall_h .sky-bus-code{margin-top:6px!important;display:inline-block!important;}#waterfall_h .sky-bus-date{padding-bottom:2px!important;}.search-header{width:1900px!important;padding:0!important;margin-left:auto!important;margin-right:auto!important;}.search-header .nav-tabs{width:1900px!important;margin:0!important;box-sizing:border-box!important;}#waterfall_h .movie-box{margin:0!important;}.alert-common{width:1900px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}');
                     $('.glyphicon-menu-hamburger').closest('li.dropdown,li').remove();
-                    if (document.querySelector('#waterfall_h')) document.body.classList.add('sky-uncensored');
+                    if (document.querySelector('#waterfall_h') && !/actress/i.test(location.pathname)) document.body.classList.add('sky-uncensored');
                     let fixCovers = () => {
                         
                         document.querySelectorAll('#waterfall_h img,#related-waterfall img').forEach(img => {
@@ -1640,7 +1760,7 @@
                         let sorted = [...items].sort((a,b)=>key(b).localeCompare(key(a)));
                         if (items.some((el,i)=>el!==sorted[i])) sorted.forEach(el=>c.appendChild(el));
                     };
-                    let enforce = () => { let wc = document.querySelector('#waterfall_h'); if (wc) { document.body.classList.add('sky-uncensored'); let few = wc.querySelectorAll('.item').length < 6; wc.style.setProperty('justify-content', few ? 'start' : 'center', 'important'); if (few) { let it = wc.querySelector('.item'), tb = document.querySelector('.nav-tabs'); if (it && tb) { let diff = tb.getBoundingClientRect().left - it.getBoundingClientRect().left; if (Math.abs(diff) > 0.5) wc.style.setProperty('margin-left', ((parseFloat(getComputedStyle(wc).marginLeft) || 0) + diff) + 'px', 'important'); } } else { let it2 = wc.querySelector('.item'), tb2 = document.querySelector('.nav-tabs'); if (it2 && tb2) { let d2 = tb2.getBoundingClientRect().left - it2.getBoundingClientRect().left; if (Math.abs(d2) > 0.5) wc.style.setProperty('margin-left', ((parseFloat(getComputedStyle(wc).marginLeft) || 0) + d2) + 'px', 'important'); } else wc.style.setProperty('margin-left', 'auto', 'important'); } } fixCovers(); restructure(); sortItems();
+                    let enforce = () => { let wc = document.querySelector('#waterfall_h'); if (wc && !/actress/i.test(location.pathname)) { document.body.classList.add('sky-uncensored'); let few = wc.querySelectorAll('.item').length < 6; wc.style.setProperty('justify-content', few ? 'start' : 'center', 'important'); if (few) { let it = wc.querySelector('.item'), tb = document.querySelector('.nav-tabs'); if (it && tb) { let diff = tb.getBoundingClientRect().left - it.getBoundingClientRect().left; if (Math.abs(diff) > 0.5) wc.style.setProperty('margin-left', ((parseFloat(getComputedStyle(wc).marginLeft) || 0) + diff) + 'px', 'important'); } } else { let it2 = wc.querySelector('.item'), tb2 = document.querySelector('.nav-tabs'); if (it2 && tb2) { let d2 = tb2.getBoundingClientRect().left - it2.getBoundingClientRect().left; if (Math.abs(d2) > 0.5) wc.style.setProperty('margin-left', ((parseFloat(getComputedStyle(wc).marginLeft) || 0) + d2) + 'px', 'important'); } else wc.style.setProperty('margin-left', 'auto', 'important'); } } fixCovers(); restructure(); sortItems();
                         $("#waterfall_h .item").each((i, el) => {
                             el.style.setProperty("position", "static", "important");
                             el.style.setProperty("top", "auto", "important");
@@ -1651,10 +1771,21 @@
                     enforce();
                     setInterval(enforce, 200);
                 })();
-                GM_addStyle("#nong-table-new,#javRealImg{display:none!important;}#magnet-table{display:block!important;width:66%!important;}@media(max-width:900px){#magnet-table tbody{grid-template-columns:1fr!important;}} #magnet-table tbody{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;}#magnet-table tr{display:block!important;background:#fff!important;border:1px solid #ddd!important;border-radius:8px!important;padding:10px!important;height:auto!important;overflow:visible!important;}#magnet-table td{display:block!important;border:none!important;padding:3px 0!important;text-align:left!important;}#magnet-table td:nth-child(4),#magnet-table td:nth-child(5){display:inline-block!important;margin-right:8px!important;}#magnet-table td:nth-child(4) a,#magnet-table td:nth-child(5) a{display:inline-block!important;background:#3273dc!important;color:#fff!important;padding:4px 12px!important;border-radius:4px!important;text-decoration:none!important;}"); setInterval(()=>{$("#nong-table-new,#javRealImg").remove(); document.querySelectorAll("h4").forEach(h=>{if(h.textContent.includes("投放廣告"))h.remove();}); let tb=document.querySelector("#magnet-table tbody"); if(tb){document.querySelectorAll("#magnet-table > tr").forEach(tr=>tb.appendChild(tr)); tb.querySelector("tr")?.style.setProperty("display","none","important");}},500); $(".ad-box").remove();
+                GM_addStyle("#nong-table-new,#javRealImg{display:none!important;}#magnet-table{display:block!important;width:66%!important;}@media(max-width:900px){#magnet-table tbody{grid-template-columns:1fr!important;}} #magnet-table tbody{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;}#magnet-table tr{display:block!important;background:#fff!important;border:1px solid #ddd!important;border-radius:8px!important;padding:10px!important;height:auto!important;overflow:visible!important;}#magnet-table td{display:block!important;border:none!important;padding:3px 0!important;text-align:left!important;}#magnet-table td:nth-child(4),#magnet-table td:nth-child(5){display:inline-block!important;margin-right:8px!important;}#magnet-table td:nth-child(4) a,#magnet-table td:nth-child(5) a{display:inline-block!important;background:" + GM_getValue('search_theme_color','#3273dc') + "!important;color:" + GM_getValue('theme_text_color','#fff') + "!important;padding:4px 12px!important;border-radius:4px!important;text-decoration:none!important;}"); // JavBus 磁链区域：只在初始化时整理一次，不再轮询
+                // JavBus 磁链区域广告清理
+                (() => {
+                    document.querySelectorAll('#nong-table-new, #javRealImg, .ad-box')
+                        .forEach(el => el.remove());
+
+                    document.querySelectorAll('h4').forEach(h => {
+                        if (h.textContent.includes('投放廣告')) {
+                            h.remove();
+                        }
+                    });
+                })(); $(".ad-box").remove();
                 (() => {
                     if (!document.querySelector('.bigImage')) return;
-                    GM_addStyle('#related-waterfall{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:8px!important;width:66%!important;} #related-waterfall .movie-box{width:100%!important;padding:8px!important;box-sizing:border-box!important;} #related-waterfall .photo-info{padding:4px 16px!important;height:auto!important;width:calc(100% + 16px)!important;margin:0 -8px -8px!important;box-sizing:border-box!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;} #related-waterfall .photo-frame{width:calc(100% - 16px)!important;margin:0 auto!important;aspect-ratio:800/565!important;height:auto!important;} #related-waterfall img{width:100%!important;height:auto!important;aspect-ratio:800/565!important;object-fit:contain!important;} #mag-submit-show{width:66%!important;} #mag-submit{width:66%!important;box-sizing:border-box!important;} .container{width:calc(100% - 32px)!important;max-width:none!important;} .container>h3{width:100%!important;} .sky-bus-side #sample-waterfall{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;width:100%!important;} .sky-bus-side #related-waterfall{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%!important;} .sky-bus-side #sample-waterfall>*{width:100%!important;min-width:0!important;box-sizing:border-box!important;} .sky-forum-card #related-waterfall .photo-frame.bforum{margin:0!important;width:100%!important;height:auto!important;aspect-ratio:16/9!important;} .sky-forum-card #related-waterfall .photo-frame.bforum img.mforum{margin:0!important;width:100%!important;height:100%!important;object-fit:cover!important;} .sky-forum-card img{width:100%!important;height:auto!important;} .sky-forum-card{background:#fff;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.2);margin-top:16px;} .sky-bus-side{position:absolute;width:calc(34% - 16px);} .sky-sample-card img{width:100%!important;height:auto!important;} .sky-sample-card{background:#fff;padding:12px 20px 12px 12px;box-shadow:0 1px 4px rgba(0,0,0,.2);} .sky-bus-side h4{margin-top:0!important;} .sky-bus-side img{max-width:100%!important;height:auto!important;}');
+                    GM_addStyle('#related-waterfall{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:8px!important;width:66%!important;} #related-waterfall .movie-box{width:100%!important;padding:8px!important;box-sizing:border-box!important;} #related-waterfall .photo-info{padding:4px 16px!important;height:auto!important;width:calc(100% + 16px)!important;margin:0 -8px -8px!important;box-sizing:border-box!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;} #related-waterfall .photo-frame{width:calc(100% - 16px)!important;margin:0 auto!important;aspect-ratio:800/565!important;height:auto!important;} #related-waterfall img{width:100%!important;height:auto!important;aspect-ratio:800/565!important;object-fit:contain!important;} #mag-submit-show{width:66%!important;} #mag-submit{width:66%!important;box-sizing:border-box!important;} .container{width:calc(100% - 32px)!important;max-width:none!important;} .container>h3{width:100%!important;} .sky-bus-side #sample-waterfall{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;width:100%!important;} .sky-bus-side #related-waterfall{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%!important;} .sky-bus-side #sample-waterfall>*{width:100%!important;min-width:0!important;box-sizing:border-box!important;} .sky-forum-card #related-waterfall .photo-frame.bforum{margin:0!important;width:100%!important;height:auto!important;aspect-ratio:16/9!important;} .sky-forum-card #related-waterfall .photo-frame.bforum img.mforum{margin:0!important;width:100%!important;height:100%!important;object-fit:cover!important;} .sky-forum-card img{width:100%!important;height:auto!important;} .sky-forum-card{background:#fff;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.2);margin-top:16px;} .sky-bus-side{position:absolute;width:calc(34% - 16px);} .sky-sample-card img{width:100%!important;height:auto!important;} .sky-related-card{margin-bottom:16px;background:#fff;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.2);width:66%;box-sizing:border-box;}.sky-related-card #related-waterfall{width:100%!important;margin-bottom:0!important;}.sky-related-card #related-waterfall .movie-box{margin:0!important;}.sky-related-card h4{margin-top:0!important;}.sky-sample-card{background:#fff;padding:12px 20px 12px 12px;box-shadow:0 1px 4px rgba(0,0,0,.2);} .sky-bus-side h4{margin-top:0!important;} .sky-bus-side img{max-width:100%!important;height:auto!important;}');
                     let row = document.querySelector('.row.movie');
                     if (!row || document.querySelector('.sky-bus-side')) return;
                     row.style.width = '66%';
@@ -1672,7 +1803,7 @@
                         });
                     });
                     let sh=[...side.querySelectorAll('h4')].find(x=>x.textContent.includes('樣品')); if(sh){let sc=document.createElement('div');sc.className='sky-sample-card';sh.before(sc);let sn=sh.nextElementSibling; sc.appendChild(sh); if(sn)sc.appendChild(sn);}
-                    let fh=[...side.querySelectorAll('h4')].find(x=>x.textContent.includes('論壇')); if(fh){let card=document.createElement('div');card.className='sky-forum-card';fh.before(card);let fn=fh.nextElementSibling; card.appendChild(fh); if(fn)card.appendChild(fn);}
+                    let rh=[...document.querySelectorAll('h4')].find(x=>x.textContent.includes('同類')&&!side.contains(x)); if(rh&&!GM_getValue('bus_simple',0)){let rc=document.createElement('div');rc.className='sky-related-card';rh.before(rc);let rn=rh.nextElementSibling;rc.appendChild(rh);if(rn)rc.appendChild(rn);} let fh=[...side.querySelectorAll('h4')].find(x=>x.textContent.includes('論壇')); if(fh){let card=document.createElement('div');card.className='sky-forum-card';fh.before(card);let fn=fh.nextElementSibling; card.appendChild(fh); if(fn)card.appendChild(fn);}
                     let magnet = document.querySelector('#magnet-table');
                     if (magnet) { let h=[...document.querySelectorAll('h4')].find(x=>x.textContent.includes('磁力連結投稿')); if(h){let box=h.nextElementSibling; if(box){let bar=box.nextElementSibling; while(bar&&!(bar.classList&&bar.classList.contains('movie')))bar=bar.nextElementSibling; if(bar){bar.prepend(magnet); bar.style.cssText+='width:66%!important;height:auto!important;overflow:visible!important;'; magnet.style.width='100%';} else h.after(magnet);} else h.after(magnet);} else row.after(magnet); magnet.style.width='66%'; }
                 })();
@@ -1774,8 +1905,7 @@
                     let $a = $(`<a title="综合 JAV资源站" href="javascript:void(0);" style="color: rgb(204, 0, 0);">JavStore&nbsp;</a>`);
                     $('#linkJump').append(Common.javstoreLinkMousedown($a, AVID));
 
-                    // 修改javbus磁链列表头，增加两列
-                    $('#magnet-table tbody tr').append('<td style="text-align:center;white-space:nowrap">操作</td><td style="text-align:center;white-space:nowrap">离线下载</td>');
+
                     // 先执行一次，针对已经提前加载出磁链列表结果时有效
                     this.javbusUs();
                     // 针对为提前加载出磁链列表结果，通过dom元素是否改变事件来判断是否执行功能。
@@ -1785,18 +1915,37 @@
                     //     this.javbusUs();
                     // });
 
-                    // 使用MutationObserver API替换DOMNodeInserted
-                    const observer = new MutationObserver((mutationsList, observer) => {
-                        // 触发后关闭监听事件
-                        observer.disconnect(); // 停止监听
-                        this.javbusUs();
-                    });
-                    // 指定要观察的目标节点
+                    // JavBus 磁链表格监听：统一处理初始数据和异步数据
                     const targetNode = document.getElementById('magnet-table');
-                    // 配置观察选项
-                    const config = { childList: true };
-                    // 开始观察目标节点
-                    observer.observe(targetNode, config);
+
+                    if (targetNode) {
+                        const processMagnetTable = () => {
+                            this.javbusUs();
+
+                            const rows = targetNode.querySelectorAll('tr[height="35px"]');
+
+                            if (rows.length > 0) {
+                                targetNode.style.setProperty(
+                                    'visibility',
+                                    'visible',
+                                    'important'
+                                );
+                            }
+                        };
+
+                        // 先处理已经加载的磁链
+                        processMagnetTable();
+
+                        // 再监听后续异步加载的磁链
+                        const observer = new MutationObserver(() => {
+                            processMagnetTable();
+                        });
+
+                        observer.observe(targetNode, {
+                            childList: true,
+                            subtree: true
+                        });
+                    }
                 }
             }
         }
@@ -1828,7 +1977,8 @@
                     GM_addStyle(`
                         #magnets-content .button,#magnets-content button,#magnets-content a.button{background-color:${tc}!important;border-color:${tc}!important;color:${tx}!important;}
                         .tabs li.is-active a{background-color:${tc}!important;border-color:${tc}!important;color:${tx}!important;}
-                        .button.is-info,.button.is-primary,.button.is-link,.button.is-selected,.buttons .is-active,a.button.is-active{background-color:${tc}!important;border-color:${tc}!important;color:${tx}!important;}
+                        .button.is-info,.button.is-primary,.button.is-link,.button.is-selected,.buttons .is-active,a.button.is-active{background-color:${tc}!important;border-color:${tc}!important;color:${tx}!important;font-weight:bold!important;}
+                        .toolbar .button:hover,.buttons .button:hover{background-color:${tc}!important;color:${tx}!important;}
                         select{accent-color:${tc};}
                         #search-bar-container .search-bar-wrap *:not(input):not(select):not(button):not(.sky-filter-btn){color:${tx}!important;border-color:${tx}!important;}
                         #search-bar-container input[type='text']{color:inherit!important;}
@@ -2071,7 +2221,7 @@
                     });
                     if (themeColor) {
                         let themeText = GM_getValue('theme_text_color', '#FFFFFF');
-                        GM_addStyle("#lists a.item.box{background-color:#fff!important;color:#000!important;box-shadow:inset 0 0 0 2px " + themeColor + "!important;}#lists a.item.box,#lists a.item.box *{color:#000!important;}#lists .plain-grid-list{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:12px!important;}#tabs-container{border-top-color:" + themeColor + "!important;}.tabs.is-boxed,#search-bar-container.columns{display:flex!important;overflow:visible!important;max-width:100%!important;box-sizing:border-box!important;overflow:hidden!important;}section.section .container,#search-bar-container,#search-bar-container>.column{min-width:0!important;}.search-panel .control.is-expanded{flex:1 1 auto!important;min-width:0!important;}#video-search{width:100%!important;min-width:0!important;}nav.sub-header{display:none!important;}.loading,.is-loading-text{display:none!important;}#search-bar-container .tooltip::after{display:none!important;}#search-bar-container .tooltip::before{top:100%!important;bottom:auto!important;transform:translate(-85%,8px)!important;}.search-bar-wrap{max-width:100%!important;box-sizing:border-box!important;padding-right:16px!important;}#offusernum::-webkit-outer-spin-button,#offusernum::-webkit-inner-spin-button{-webkit-appearance:none!important;margin:0!important;}.tabs.is-boxed{border-bottom:none!important;}.tabs.is-boxed a:hover,.toolbar .button:hover{background-color:" + themeColor + "!important;color:" + themeText + "!important;}.toolbar{padding-bottom:0!important;}.toolbar .buttons{margin-bottom:0!important;}.toolbar .button{color:#000!important;border:1px solid " + themeColor + "!important;margin-right:-1px!important;}.tabs.is-boxed ul{flex:none!important;border-bottom:none!important;}.tabs.is-boxed a{border:none!important;font-weight:normal!important;}.tabs.is-boxed ul{border-bottom:1px solid " + themeColor + "!important;}.tabs.is-boxed li.is-active a{background-color:" + themeColor + "!important;color:" + themeText + "!important;font-weight:bold!important;}.tabs,.tabs ul,.tabs a{border-bottom-color:" + themeColor + "!important;}.magnet-view{position:relative!important;}.magnet-view-menu{left:0!important;right:0!important;width:auto!important;min-width:100%!important;}.magnet-view-menu .dropdown-content{width:100%!important;}.magnet-view-menu button.dropdown-item.is-active{background-color:" + themeColor + "!important;color:" + themeText + "!important;}.magnet-view-menu button.dropdown-item:hover{background-color:" + themeColor + "!important;color:" + themeText + "!important;}");
+                        GM_addStyle("#lists a.item.box{background-color:#fff!important;color:#000!important;box-shadow:inset 0 0 0 2px " + themeColor + "!important;}#lists a.item.box,#lists a.item.box *{color:#000!important;}#lists .plain-grid-list{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:12px!important;}#tabs-container{border-top-color:" + themeColor + "!important;}.tabs.is-boxed,#search-bar-container.columns{display:flex!important;overflow:visible!important;max-width:100%!important;box-sizing:border-box!important;overflow:hidden!important;}section.section .container,#search-bar-container,#search-bar-container>.column{min-width:0!important;}.search-panel .control.is-expanded{flex:1 1 auto!important;min-width:0!important;}#video-search{width:100%!important;min-width:0!important;}nav.sub-header{display:none!important;}.loading,.is-loading-text{display:none!important;}#search-bar-container .tooltip::after{display:none!important;}#search-bar-container .tooltip::before{top:100%!important;bottom:auto!important;transform:translate(-85%,8px)!important;}.search-bar-wrap{max-width:100%!important;box-sizing:border-box!important;padding-right:16px!important;}#offusernum::-webkit-outer-spin-button,#offusernum::-webkit-inner-spin-button{-webkit-appearance:none!important;margin:0!important;}.tabs.is-boxed{border-bottom:none!important;}.tabs.is-boxed a:hover,.toolbar .button:hover{background-color:" + themeColor + "!important;color:" + themeText + "!important;}.tabs.main-tabs ul,.main-tabs-wrap{border-bottom:none!important;}.toolbar{padding-bottom:0!important;}.toolbar .buttons{margin-bottom:0!important;}.toolbar .button{color:#000!important;border:1px solid " + themeColor + "!important;margin-right:-1px!important;}.toolbar .button.is-selected,.toolbar .button.is-info{color:" + themeText + "!important;font-weight:bold!important;}.sky-sort-btn{background-color:#fff!important;color:#000!important;}.sky-sort-btn.is-selected{background-color:" + themeColor + "!important;color:" + themeText + "!important;font-weight:bold!important;}.sky-sort-btn:hover{background-color:" + themeColor + "!important;color:" + themeText + "!important;}.tabs.is-boxed ul{flex:none!important;border-bottom:none!important;}.tabs.is-boxed a{border:none!important;font-weight:normal!important;}.tabs.is-boxed ul{border-bottom:1px solid " + themeColor + "!important;}.tabs.is-boxed li.is-active a{background-color:" + themeColor + "!important;color:" + themeText + "!important;font-weight:bold!important;}.tabs,.tabs ul,.tabs a{border-bottom-color:" + themeColor + "!important;}.magnet-view{position:relative!important;}.magnet-view-menu{left:0!important;right:0!important;width:auto!important;min-width:100%!important;}.magnet-view-menu .dropdown-content{width:100%!important;}.magnet-view-menu button.dropdown-item.is-active{background-color:" + themeColor + "!important;color:" + themeText + "!important;}.magnet-view-menu button.dropdown-item:hover{background-color:" + themeColor + "!important;color:" + themeText + "!important;}");
                         $node.find("*").addBack().each((i, el) => {
                             let bg = getComputedStyle(el).backgroundColor;
                             if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent"
@@ -2296,14 +2446,14 @@
                             $sideCol[0].style.setProperty("overflow-y", "auto", "important");
                             $sideCol[0].style.setProperty("padding", "12px 0 12px 12px", "important");
                             $sideCol[0].style.setProperty("box-sizing", "border-box", "important");
-                            let fitSide = () => { let mc = document.getElementById("magnets-content"); if (mc) { mc.style.setProperty("width", "100%", "important"); mc.style.setProperty("max-width", "100%", "important"); } let r = $detail[0].getBoundingClientRect(); let c = ($detail.find(".sky-detail-columns").first()[0] || $detail.find("img.video-cover").first()[0]).getBoundingClientRect(); let h = Math.max(0, window.innerHeight - c.top - Math.max(0, c.left)); $sideCol.css({top: (c.top + window.scrollY) + "px", height: h + "px"}); let lc = $detail.find(".sky-detail-columns").first()[0]; if (lc) { lc.style.setProperty("min-height", h + "px", "important"); let t = $detail.find("h2").first()[0] || document.querySelector(".video-detail h2"); if (t) { t.style.setProperty("width", lc.getBoundingClientRect().width + "px", "important"); t.style.setProperty("max-width", "100%", "important"); } } };
+                            let fitSide = () => { let mc = document.getElementById("magnets-content"); if (mc) { mc.style.setProperty("width", "100%", "important"); mc.style.setProperty("max-width", "100%", "important"); } let r = $detail[0].getBoundingClientRect(); let c = ($detail.find(".sky-detail-columns").first()[0] || $detail.find("img.video-cover").first()[0]).getBoundingClientRect(); let h = Math.max(0, window.innerHeight - c.top - Math.max(0, c.left)); $sideCol.css({top: (c.top + window.scrollY) + "px", height: h + "px"}); let lc = $detail.find(".sky-detail-columns").first()[0]; if (lc) { lc.style.setProperty("min-height", h + "px", "important"); lc.style.setProperty("height", h + "px", "important"); lc.style.setProperty("box-sizing", "border-box", "important"); let ci = $detail.find("img.video-cover").first()[0]; if (ci) { ci.style.setProperty("height", (h - 24) + "px", "important"); ci.style.setProperty("max-height", (h - 24) + "px", "important"); } let t = $detail.find("h2").first()[0] || document.querySelector(".video-detail h2"); if (t) { t.style.setProperty("width", lc.getBoundingClientRect().width + "px", "important"); t.style.setProperty("max-width", "100%", "important"); } } };
                             fitSide(); requestAnimationFrame(fitSide); let fitN = 0; let fitTimer = setInterval(() => { fitSide(); if (++fitN > 30) clearInterval(fitTimer); }, 100); $detail.find("img.video-cover").first().on("load", fitSide); ["reviews","lists"].forEach(id => { let rev = document.getElementById(id); if (rev) { let loading = false; let loadMore = async () => { if (loading || rev.scrollTop + rev.clientHeight < rev.scrollHeight - 300) return; let btn = rev.querySelector("a.pagination-next"); if (!btn) return; loading = true; try { let html = await (await fetch(btn.href, {headers: {"X-Requested-With": "XMLHttpRequest"}})).text(); let doc = new DOMParser().parseFromString(html, "text/html"); let src = doc.querySelector("#" + id) || doc.body; let anchor = btn.closest("nav") || btn; let curArt = rev.querySelector("article"); let srcArt = src.querySelector("article"); if (curArt && srcArt) { [...srcArt.children].forEach(e => curArt.appendChild(document.importNode(e, true))); } else { [...src.children].filter(e => !e.querySelector("a.pagination-next") && !e.classList.contains("pagination")).forEach(e => rev.insertBefore(document.importNode(e, true), anchor)); } let next = src.querySelector("a.pagination-next"); if (next) btn.href = next.href; else anchor.remove(); } catch (e) {} loading = false; }; rev.addEventListener("scroll", loadMore); setInterval(() => { if (rev.offsetParent) loadMore(); }, 1000); } });
                                 let lastW = window.innerWidth; window.addEventListener("resize", () => { if (Math.abs(window.innerWidth - lastW) > 2) { lastW = window.innerWidth; fitSide(); } });
                             
                             GM_addStyle("html,body.sky-javdb-detail{overflow:hidden!important;}.sky-side-col{overflow:hidden!important;}.sky-side-col [data-controller='movie-tab'],.sky-side-col .column{height:100%!important;width:100%!important;max-width:100%!important;display:flex!important;flex-direction:column!important;}#tabs-container{flex:1!important;min-height:0!important;display:flex!important;flex-direction:column!important;}#magnets,#reviews,#lists{overflow-y:auto!important;flex:1!important;min-height:0!important;width:100%!important;max-width:100%!important;}#magnets-content,.sky-magnet-grid{width:100%!important;max-width:100%!important;}.sky-side-col *{max-width:100%!important;}.sky-side-col .column{padding-right:0!important;}#magnets .video-panel,#magnets .message-body{width:100%!important;max-width:100%!important;box-sizing:border-box!important;}#magnets{background:#f5f5f5!important;}#magnets .video-panel{background:transparent!important;}#magnets,#reviews,#lists{margin-right:-12px!important;padding-right:0!important;box-sizing:border-box!important;}@media (max-width:1250px){html,body.sky-javdb-detail{overflow:auto!important;}}");
                                                     }
                     } else {
-                        ["reviews","lists"].forEach(idn => { let rev = document.getElementById(idn); if (!rev) return; let loading = false, sized = false; let loadMore = async () => { if (loading || rev.scrollTop + rev.clientHeight < rev.scrollHeight - 300) return; let btn = rev.querySelector("a.pagination-next"); if (!btn) return; loading = true; try { let html = await (await fetch(btn.href, {headers: {"X-Requested-With": "XMLHttpRequest"}})).text(); let doc = new DOMParser().parseFromString(html, "text/html"); let src = doc.querySelector("#" + idn) || doc.body; let anchor = btn.closest("nav") || btn; let curArt = rev.querySelector("article"); let srcArt = src.querySelector("article"); if (curArt && srcArt) { [...srcArt.children].forEach(e => curArt.appendChild(document.importNode(e, true))); } let next = src.querySelector("a.pagination-next"); if (next) btn.href = next.href; else anchor.remove(); } catch (e) {} loading = false; }; rev.addEventListener("scroll", loadMore); GM_addStyle(".video-detail > .columns:not([data-controller]){height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}"); GM_addStyle("body.sky-javdb-detail section.section{padding-bottom:16px!important;}#magnets,#reviews,#lists{background:#f5f5f5!important;}#magnets .video-panel,#reviews .video-panel,#lists .video-panel{background:transparent!important;}"); let sizePanels = () => { let side3 = document.querySelector(".sky-side-col"); let tabs3 = document.querySelector(".tabs"); if (side3 && tabs3) { let hh3 = side3.getBoundingClientRect().bottom - 20 - tabs3.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id3 => { let p3 = document.getElementById(id3); if (p3 && hh3 > 100) { p3.style.setProperty("height", hh3 + "px", "important"); p3.style.setProperty("overflow-y", "auto", "important"); } }); } }; sizePanels(); requestAnimationFrame(sizePanels); let sizeN = 0; let sizeTimer = setInterval(() => { sizePanels(); if (++sizeN > 30) clearInterval(sizeTimer); }, 100); setInterval(() => { if (!rev.offsetParent) return; if (!sized) { let art = rev.querySelector("article"); let kids = art ? [...art.children].filter(e => e.getBoundingClientRect().height > 0) : []; if (kids.length > 1) { let side = document.querySelector(".sky-side-col"); let h = side ? side.getBoundingClientRect().bottom - rev.getBoundingClientRect().top : kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top; if (h > 100) { rev.style.setProperty("height", h + "px", "important"); rev.style.setProperty("overflow-y", "auto", "important"); sized = true; } } } loadMore(); let side2 = document.querySelector(".sky-side-col"); let tabs = document.querySelector(".tabs"); if (side2 && tabs) { let hh = side2.getBoundingClientRect().bottom - 20 - tabs.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id2 => { let p = document.getElementById(id2); if (p && hh > 100) { p.style.setProperty("height", hh + "px", "important"); p.style.setProperty("overflow-y", "auto", "important"); } }); } }, 1000); });
+                        ["reviews","lists"].forEach(idn => { let rev = document.getElementById(idn); if (!rev) return; let loading = false, sized = false; let loadMore = async () => { if (loading || rev.scrollTop + rev.clientHeight < rev.scrollHeight - 300) return; let btn = rev.querySelector("a.pagination-next"); if (!btn) return; loading = true; try { let html = await (await fetch(btn.href, {headers: {"X-Requested-With": "XMLHttpRequest"}})).text(); let doc = new DOMParser().parseFromString(html, "text/html"); let src = doc.querySelector("#" + idn) || doc.body; let anchor = btn.closest("nav") || btn; let curArt = rev.querySelector("article"); let srcArt = src.querySelector("article"); if (curArt && srcArt) { [...srcArt.children].forEach(e => curArt.appendChild(document.importNode(e, true))); } let next = src.querySelector("a.pagination-next"); if (next) btn.href = next.href; else anchor.remove(); } catch (e) {} loading = false; }; rev.addEventListener("scroll", loadMore); GM_addStyle(".video-detail > .columns:not([data-controller]){height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}"); GM_addStyle(".sky-cover-column img.video-cover{max-height:calc(100vh - 400px)!important;}body.sky-javdb-detail section.section{padding-bottom:16px!important;}#magnets,#reviews,#lists{background:#f5f5f5!important;}#magnets .video-panel,#reviews .video-panel,#lists .video-panel{background:transparent!important;}"); let sizePanels = () => { let side3 = document.querySelector(".sky-side-col"); let tabs3 = document.querySelector(".tabs"); if (side3 && tabs3) { let hh3 = side3.getBoundingClientRect().bottom - 20 - tabs3.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id3 => { let p3 = document.getElementById(id3); if (p3 && hh3 > 100) { p3.style.setProperty("height", hh3 + "px", "important"); p3.style.setProperty("overflow-y", "auto", "important"); } }); } }; sizePanels(); requestAnimationFrame(sizePanels); let sizeN = 0; let sizeTimer = setInterval(() => { sizePanels(); if (++sizeN > 30) clearInterval(sizeTimer); }, 100); setInterval(() => { if (!rev.offsetParent) return; if (!sized) { let art = rev.querySelector("article"); let kids = art ? [...art.children].filter(e => e.getBoundingClientRect().height > 0) : []; if (kids.length > 1) { let side = document.querySelector(".sky-side-col"); let h = side ? side.getBoundingClientRect().bottom - rev.getBoundingClientRect().top : kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top; if (h > 100) { rev.style.setProperty("height", h + "px", "important"); rev.style.setProperty("overflow-y", "auto", "important"); sized = true; } } } loadMore(); let side2 = document.querySelector(".sky-side-col"); let tabs = document.querySelector(".tabs"); if (side2 && tabs) { let hh = side2.getBoundingClientRect().bottom - 20 - tabs.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id2 => { let p = document.getElementById(id2); if (p && hh > 100) { p.style.setProperty("height", hh + "px", "important"); p.style.setProperty("overflow-y", "auto", "important"); } }); } }, 1000); });
                         moveRelated();
                         [600, 1500, 3000].forEach(ms => setTimeout(moveRelated, ms));
                     }
@@ -2584,6 +2734,7 @@
                         </div>
                     `);
 
+                    (() => { let rating = document.getElementById("javtopusernum"); let sortGroup = document.querySelector(".toolbar-sort"); if (rating && !sortGroup && !/按發布日期排序|按发布日期排序/.test(document.body.textContent)) rating.parentElement.parentElement.style.display = "none"; if (rating && sortGroup && !/按發布日期排序|按发布日期排序/.test(document.body.textContent)) { let box = rating.parentElement.parentElement; let btns = [...sortGroup.querySelectorAll("a.button")]; if (box && btns.length) { let holder = document.createElement("div"); holder.style.display = "inline-flex"; holder.style.alignItems = "stretch"; holder.style.marginRight = "2px"; holder.style.marginLeft = "auto"; let navA = document.querySelector(".tabs.main-tabs ul a"); btns.forEach(b => { b.classList.add('sky-sort-btn'); b.style.marginBottom = "0"; b.style.marginRight = "-1px"; b.style.setProperty("border", "1px solid " + GM_getValue('search_theme_color','#dbdbdb'), "important"); b.style.boxSizing = "border-box"; b.style.display = "flex"; b.style.alignItems = "center"; b.style.padding = "0 12px"; if (navA) { b.style.height = navA.getBoundingClientRect().height + "px"; b.style.fontSize = getComputedStyle(navA).fontSize; } if (b.classList.contains("is-selected")) { b.style.setProperty("background-color", GM_getValue('search_theme_color','#3273dc'), "important"); b.style.setProperty("color", GM_getValue('theme_text_color','#fff'), "important"); b.style.fontWeight = "bold"; } else {  b.style.fontWeight = "normal"; } holder.appendChild(b); }); box.style.display = "inline-flex"; box.style.alignItems = "stretch"; if (navA) box.style.height = navA.getBoundingClientRect().height + "px"; [...box.children].forEach(c => { c.style.height = "100%"; c.style.border = "none"; c.style.marginLeft = "-1px"; c.style.display = "flex"; c.style.alignItems = "center"; }); box.querySelectorAll("a").forEach(a => { a.style.setProperty("border", "1px solid " + GM_getValue('search_theme_color','#dbdbdb'), "important"); a.style.boxSizing = "border-box"; a.style.marginTop = "-1px"; a.style.display = "flex"; a.style.alignItems = "center"; a.style.padding = "0 12px"; a.style.height = "100%"; if (navA) a.style.fontSize = getComputedStyle(navA).fontSize; }); let third = box.querySelector("input").parentElement; if (third) { third.style.border = "1px solid " + GM_getValue('search_theme_color','#dbdbdb'); third.style.boxSizing = "border-box"; third.style.marginLeft = "-1px"; let ta = third.querySelector("a"); if (ta) { ta.style.setProperty("border", "none", "important"); ta.style.marginTop = "0"; } let inp = box.querySelector("input"); if (inp && !inp.nextElementSibling) { let unit = document.createElement("span"); unit.textContent = "人"; unit.style.marginRight = "12px"; inp.after(unit); inp.style.margin = "auto 4px auto 0"; inp.style.height = "24px"; inp.style.width = "2.5em"; inp.style.appearance = "textfield"; inp.style.backgroundColor = "#fff"; third.addEventListener("mouseenter", () => third.style.backgroundColor = GM_getValue('search_theme_color','#fff')); third.addEventListener("mouseleave", () => third.style.backgroundColor = "#fff"); } } box.parentElement.insertBefore(holder, box); sortGroup.remove(); } } })();
                     (() => { let sortBtn = [...document.querySelectorAll("a,button")].find(e => /按發布日期排序|按发布日期排序/.test(e.textContent)); let rating = document.getElementById("javtopusernum"); if (sortBtn && rating) { let box = rating.parentElement.parentElement; let wrap = sortBtn.parentElement; if (box && wrap) { box.style.marginLeft = "16px"; box.style.verticalAlign = "top"; box.style.marginTop = "0"; box.style.display = "inline-flex"; box.style.alignItems = "stretch"; box.style.height = sortBtn.getBoundingClientRect().height + "px"; [...box.children].forEach(c => { c.style.height = "100%"; c.style.border = "none"; c.style.marginLeft = "-1px"; c.style.display = "flex"; c.style.alignItems = "center"; }); let third = box.querySelector("input").parentElement; if (third) { third.style.border = "1px solid " + GM_getValue('search_theme_color','#dbdbdb'); third.style.boxSizing = "border-box"; third.style.marginLeft = "-1px"; let ta = third.querySelector("a"); if (ta) { ta.style.setProperty("border", "none", "important"); ta.style.marginTop = "0"; } } let inp = box.querySelector("input"); if (inp) { inp.style.margin = "auto 12px auto 0"; inp.style.height = "24px"; } box.querySelectorAll("a").forEach(a => { a.style.setProperty("border", "1px solid " + GM_getValue('search_theme_color','#dbdbdb'), "important"); a.style.boxSizing = "border-box"; a.style.marginTop = "-1px"; a.style.display = "flex"; a.style.alignItems = "center"; a.style.padding = "0 12px"; a.style.height = "100%"; let navA2 = document.querySelector(".tabs.is-boxed ul a"); a.style.fontSize = navA2 ? getComputedStyle(navA2).fontSize : getComputedStyle(sortBtn).fontSize; if (navA2) box.style.height = navA2.getBoundingClientRect().height + "px"; }); let inp2 = box.querySelector("input"); if (inp2 && !inp2.nextElementSibling) { let unit = document.createElement("span"); unit.textContent = "人"; unit.style.marginRight = "12px"; inp2.after(unit); inp2.style.marginRight = "4px"; inp2.style.width = "2.5em"; inp2.style.appearance = "textfield"; inp2.style.backgroundColor = "#fff"; let thirdEl = inp2.parentElement; thirdEl.addEventListener("mouseenter", () => thirdEl.style.backgroundColor = GM_getValue('search_theme_color','#fff')); thirdEl.addEventListener("mouseleave", () => thirdEl.style.backgroundColor = "#fff"); } let ta2 = box.querySelector("input").parentElement.querySelector("a"); if (ta2) { ta2.style.setProperty("border", "none", "important"); ta2.style.marginTop = "0"; } wrap.style.display = "flex"; wrap.style.alignItems = "center"; wrap.appendChild(box); let tabsEl = document.querySelector(".tabs.is-boxed"); let toolbar = document.querySelector(".toolbar"); if (tabsEl && toolbar) { tabsEl.style.display = "flex"; tabsEl.style.alignItems = "flex-end"; tabsEl.style.width = "100%"; toolbar.style.marginLeft = "auto"; toolbar.style.marginBottom = "0"; toolbar.querySelectorAll(".button").forEach(b => { b.style.marginBottom = "0"; b.style.setProperty("border", "1px solid " + GM_getValue('search_theme_color','#dbdbdb'), "important"); let navA = tabsEl.querySelector("ul a"); if (navA) { b.style.height = navA.getBoundingClientRect().height + "px"; b.style.fontSize = getComputedStyle(navA).fontSize; } }); let sc = document.getElementById("search-bar-container"); if (sc) sc.style.setProperty("overflow", "visible", "important"); let fitTabs = () => { if (sc) tabsEl.style.width = sc.getBoundingClientRect().width + "px"; }; fitTabs(); let fitLayout = () => { fitTabs(); let ul = tabsEl.querySelector("ul"); if (ul && ul.getBoundingClientRect().width + 700 + 16 > tabsEl.clientWidth) { tabsEl.style.flexWrap = "wrap"; toolbar.style.marginLeft = "0"; toolbar.style.marginTop = "12px"; toolbar.style.flexBasis = "100%"; box.style.marginLeft = "0"; box.style.marginTop = "0"; } else { tabsEl.style.flexWrap = "nowrap"; toolbar.style.marginLeft = "auto"; toolbar.style.marginTop = "0"; toolbar.style.flexBasis = "auto"; box.style.marginLeft = "16px"; box.style.marginTop = "0"; } }; fitLayout(); window.addEventListener("resize", fitLayout); tabsEl.appendChild(toolbar); } } } })();
                     $('#javtopscore').click(() => {
                         let div_array = $(JAVDB_ITEM_SELECTOR);
@@ -3986,14 +4137,14 @@
         }
         Common.init();
         GM_addStyle(`
-			.tm-setting {display: flex!important;align-items: center;justify-content: flex-start;gap: 10px;padding-top: 10px;min-height: 30px;box-sizing: border-box;white-space: nowrap;text-align: left!important;font-size: 14px;}
-            .sky-settings-grid{width:300px;max-width:100%;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;column-gap:24px;}.sky-settings-grid>*{grid-column:1/-1;}.sky-settings-grid>.sky-half{grid-column:auto;}.tm-setting>.sky-color-dot{margin-left:0;margin-right:0;}.swal2-popup{font-size:14px!important;}.swal2-title{font-size:24px!important;}.tm-setting{font-size:14px!important;}.tm-text{font-size:14px!important;}#theme_circles{flex-wrap:wrap!important;}#theme_circles>*:nth-child(5){margin-left:130px!important;}.sky-label{width:120px;flex:none;text-align:right;font-weight:normal!important;}.sky-color-dot{width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;border:3px solid #ddd;box-sizing:border-box;display:inline-block;}.tm-setting input[type=color] {width: 56px;height: 30px;padding: 2px;box-sizing: border-box;cursor: pointer;}
+			.tm-setting {display: flex!important;align-items: center;justify-content: flex-start;gap: 10px;padding-top: 4px;min-height: 24px;box-sizing: border-box;white-space: nowrap;text-align: left!important;font-size: 14px;}
+            .sky-settings-grid{align-content:start;row-gap:2px;width:340px;max-width:100%;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;column-gap:24px;}.sky-settings-grid>*{grid-column:1/-1;}.sky-settings-grid>.sky-half{grid-column:auto;}.tm-setting>.sky-color-dot{margin-left:0;margin-right:0;}.swal2-popup{font-size:14px!important;}.swal2-title{font-size:24px!important;}.tm-setting{font-size:14px!important;}.tm-text{font-size:14px!important;}#theme_circles{flex-wrap:wrap!important;}#theme_circles>*:nth-child(5){margin-left:130px!important;}.sky-label{width:120px;flex:none;text-align:right;font-weight:normal!important;}.sky-color-dot{width:28px;height:28px;min-width:28px;flex:0 0 28px;border-radius:50%;border:3px solid #ddd;box-sizing:border-box;display:inline-block;}.tm-setting input[type=color] {width: 56px;height: 30px;padding: 2px;box-sizing: border-box;cursor: pointer;}
             .tm-checkbox {width: 16px;height: 16px;}
 			.tm-text {flex: none;width: 170px;margin-left: 0;min-width: 0;height: 30px;padding: 0 8px;box-sizing: border-box;font-size: 15px;}
 		`);
 
         // 判断是否指定页面
-        if ((/(JavBus)/g).test(document.title) || $("footer:contains('JavBus')").length) {
+        if (/bus/i.test(location.hostname) || (/(JavBus)/g).test(document.title) || $("footer:contains('JavBus')").length) {
             Common.addAvImgCSS();
             GM_addStyle(`
                 .hobby-a {color: red; font: bold 12px monospace;}   /*javlib*/
