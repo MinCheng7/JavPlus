@@ -19,9 +19,11 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 - 设置融合在一个界面单页显示（无导航标签），标题「脚本设置」背景跟随主题背景且无圆角；主题背景/主题文字独立设置并共用于两站，六个圆形色块每行三个，标题与保存随主题实时生效；两站设置字号一致、卡片紧凑
 
 <p align="center">
-  <img width="400" alt="chrome-20261231-1953-eL" src="https://github.com/user-attachments/assets/687ee7bd-c13a-47a5-aff4-dfbe91356f67" />
+  <img width="400" alt="image" src="https://github.com/user-attachments/assets/7c13a1be-38f5-44b8-96d0-842d130cec54" />
+  <img width="400" alt="image" src="https://github.com/user-attachments/assets/3b5501ab-f8c9-42b1-9c0c-96a7d0f3022c" />
   <br><sub>设置界面</sub>
 </p>
+
 
 
 ### JavDB
