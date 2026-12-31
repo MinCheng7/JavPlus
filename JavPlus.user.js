@@ -5,7 +5,7 @@
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
-// @icon         https://raw.githubusercontent.com/MinCheng7/JavPlus/main/icon.jpg
+// @icon         https://raw.githubusercontent.com/MinCheng7/JavPlus/main/icon.png
 // @updateURL    https://raw.githubusercontent.com/MinCheng7/JavPlus/main/JavPlus.user.js
 // @downloadURL  https://raw.githubusercontent.com/MinCheng7/JavPlus/main/JavPlus.user.js
 //
