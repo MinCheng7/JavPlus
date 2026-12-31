@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.4.69
+// @version      1.4.70
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -111,6 +111,7 @@
 // ==/UserScript==
 /* jshint -W097 */
 (function () {
+    if (/javdb/i.test(location.hostname) && !location.search.includes('locale=zh-CN')) { let u=new URL(location.href); u.searchParams.set('locale','zh-CN'); location.replace(u.href); return; }
     // JavDB 详情页保留原有防闪烁逻辑，JavBus 不再隐藏整个页面
     if (/\/v\//.test(location.pathname) &&
         !/bus|javsee|seejav/i.test(location.hostname)) {
