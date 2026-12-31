@@ -16,10 +16,13 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 - 115 片库已有的影片在封面/海报左上角显示「✓ 已在库中」角标，不再在封面下方显示大横幅、不挪动原封面
 - 115 片库本地缓存（有片 30 天 / 无片 1 天），列表页先查缓存、未缓存的滚动到附近才逐个排队查询（间隔 350ms）；点「115离线」自动失效该番号缓存，菜单可清除全部缓存
 - 115 离线结果在页面右上角提示：成功「已加入云下载」，失败显示具体原因，不再自动刷新页面
-- 设置融合在一个界面，内分 JavDB设置 / JavBus设置 两个标签，在对应网站打开时默认展示对应设置；颜色设置分组在上（主题色/主题文字/瀑布流文字/已点影片文字），标签右对齐不加粗、小标题加粗，主题色六个圆形色块每行三个，标签与保存按钮跟随主题色；两站打开设置字号一致
+- 设置融合在一个界面单页显示（无导航标签），标题「脚本设置」背景跟随主题背景且无圆角；主题背景/主题文字独立设置并共用于两站，六个圆形色块每行三个，标题与保存随主题实时生效；两站设置字号一致、卡片紧凑
 
-<img width="360" alt="image" src="https://github.com/user-attachments/assets/26c4f2ae-b842-4d2e-988e-938b70bd7304" /> 
-<img width="360" alt="image" src="https://github.com/user-attachments/assets/5d612884-8f45-487b-9061-d9eab22f177f" />
+<p align="center">
+  <img width="400" alt="chrome-20261231-1953-eL" src="https://github.com/user-attachments/assets/687ee7bd-c13a-47a5-aff4-dfbe91356f67" />
+  <br><sub>设置界面</sub>
+</p>
+
 
 ### JavDB
 
@@ -32,22 +35,49 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 - 主题色可不启用（斜线色块）或选预置原生 #2F80ED / JavDB #EE008C / bilibili #FF6699 / pornhub #FF9000 / 自定义颜色，主题文字白/黑；全局字体、瀑布流字号、瀑布流与已点影片文字颜色（本地记录番号）可自定义
 - 瀑布流节流（不重抓当前页、下一页间隔至少 2.5 秒）与限流页「Please take a rest.」退避重试；移除顶部推广信息与右下角磁链下载/TOP；详情页打开防闪烁；点击评论隐藏「加载中」提示
 
-<img width="360" alt="4" src="https://github.com/user-attachments/assets/272abf4b-90c3-4d82-9131-f0dbabcb147a" />
-<img width="720" alt="3" src="https://github.com/user-attachments/assets/09e0749d-d9ac-4117-b8a8-458f5acf98e8" />
-<img width="720" alt="javdb-xiangqing" src="https://github.com/user-attachments/assets/118a4d42-80db-45b6-b0d2-9a445925d43d" />
-<img width="720" alt="1" src="https://github.com/user-attachments/assets/bdb497b4-a94e-4a4e-b736-7b7b1c1a1107" />
+<table align="center">
+  <tr>
+    <td align="center"><img width="600" alt="javdb1231-1" src="https://github.com/user-attachments/assets/fbda0e6c-771e-416f-bb26-8b39c95858e0" /></td>
+    <td align="center"><img width="600" alt="javdb1231-simple_50" src="https://github.com/user-attachments/assets/abb67ef4-9c16-4c0e-b6c8-39322560c6e3" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>JavDB主界面</sub></td>
+    <td align="center"><sub>JavDB简洁模式详情页</sub></td>
+  </tr>
+</table>
+
+<table align="center">
+  <tr>
+    <td align="center"><img width="600" alt="javdb1231-2_50" src="https://github.com/user-attachments/assets/c2cd91fe-617c-4562-8d1f-f02b91077e3e" /></td>
+    <td align="center"><img width="600" alt="javdb1231-3_50" src="https://github.com/user-attachments/assets/49e2f1f2-84f6-4730-b625-cfa5a952002b" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>JavDB详情页1</sub></td>
+    <td align="center"><sub>JavDB详情页2</sub></td>
+  </tr>
+</table>
+
 
 ### JavBus
 
 - 有码/无码列表统一：每行六个固定宽度卡片居中，横版完整封面直接请求、不先加载海报（缩至背景 96% 居中、背景加高），网格布局提前注入、慢网不先闪竖排；标题两行省略，番号加粗、日期在番号下方，标签在日期右方且底端对齐；新影片在下方依次追加、从左到右日期递减；窗口缩小时左右拖动查看；搜索页上方提示条、白色导航栏与卡片行两端对齐，结果不足一行时卡片左对齐
-- 导航栏加入「高清」「字幕」，移除 VR / FC2 入口、汉堡图标与广告；全局字体、瀑布流字号、瀑布流与已点影片文字颜色可自定义（默认黑字、已点 #C81919）
+- 导航栏加入「高清」「字幕」，移除 VR / FC2 / 类别 / 欧美入口、汉堡图标、广告与底部黑色横幅；导航背景/文字跟随主题，选中/悬停灰白半透明无圆角，下拉跟随主题；女优页保持原生每行十一个；语言默认中文；论坛导航项移除、链接新标签打开；全局字体、瀑布流字号、瀑布流与已点影片文字颜色可自定义（默认黑字、已点 #C81919）
 - 详情页双栏：标题单独一行，左侧封面/影片信息（约 66%），磁链在下方；右侧样品图像独立卡片（每行四个），下方论坛热帖独立卡片（每行两个、封面撑满）；同类影片显示横版封面（每行三个，番号加粗在标题上方，标题单行省略）
-- 磁链每行最多四个卡片（最小宽度时上下单列），复制/115离线为蓝色按钮；磁链区与封面信息区左右对齐，投稿输入框保留原生（点加号出现）；移除封面下方区域与「投放廣告」行，评分显示为「JavDB评分」
+- 磁链每行最多四个卡片（最小宽度时上下单列），复制/115离线背景与文字跟随主题，刷新时一出现就是横排卡片；JavBus简洁模式（设置开启）移除同类影片/论坛热帖/磁力投稿，同类影片普通模式标题与列表同入白色卡片；磁链区与封面信息区左右对齐，投稿输入框保留原生（点加号出现）；移除封面下方区域与「投放廣告」行，评分显示为「JavDB评分」
 
-<img width="720" alt="javbus-youma" src="https://github.com/user-attachments/assets/2eb54b96-3db1-44ff-b7e0-6a36602db464" />
-<img width="720" alt="javbus-wuma" src="https://github.com/user-attachments/assets/504a1ef7-48e6-4f1f-9cef-e7644fde77e2" />
-<img width="720" alt="javbus-xiangqing" src="https://github.com/user-attachments/assets/f071277e-e50e-4f1e-9718-937da906da32" />
-<img width="720" alt="javbus-xiangqing2" src="https://github.com/user-attachments/assets/c2931554-b91b-4d2a-b034-1fbdfccd8a8a" />
+<table align="center">
+  <tr>
+    <td align="center"><img width="400" alt="javbus-1231-1_50" src="https://github.com/user-attachments/assets/7d56db2f-083e-405a-93b5-e1795e38f6b5" /></td>
+    <td align="center"><img width="400" alt="javbus-1231-2_50" src="https://github.com/user-attachments/assets/0ecf90ea-81c4-4f2f-a392-8f6c6dff9b9b" /></td>
+    <td align="center"><img width="400" alt="javbus-1231-simple" src="https://github.com/user-attachments/assets/68e9d94c-401d-43b7-bba6-7ecf7145bc79" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>JavBus主界面</sub></td>
+    <td align="center"><sub>JavBus详情页</sub></td>
+    <td align="center"><sub>JavBus简洁模式详情页</sub></td>
+  </tr>
+</table>
+
 
 
 ## 协议
