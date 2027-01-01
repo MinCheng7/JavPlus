@@ -49,7 +49,7 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 
 <table align="center">
   <tr>
-    <td align="center"><img width="600" alt="javdb-home" src="Docs/images/3.jpg" loading="lazy" /></td>
+    <td align="center"><img width="600" alt="javdb-home" src="Docs/images/JavDB-Home.jpg" loading="lazy" /></td>
     <td align="center"><img width="600" alt="javdb-lite" src="Docs/images/4.jpg" loading="lazy" /></td>
   </tr>
   <tr>
