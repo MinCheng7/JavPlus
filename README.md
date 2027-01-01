@@ -23,8 +23,8 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 - 设置融合在一个界面单页显示（无导航标签），标题「脚本设置」背景跟随主题背景且无圆角；主题背景/主题文字独立设置并共用于两站，六个圆形色块每行三个，标题与保存随主题实时生效；两站设置字号一致、卡片紧凑
 
 <p align="center">
-  <img width="400" alt="image" src="https://github.com/user-attachments/assets/763bb626-ad50-4f8f-9a36-d65fc9017e0b" loading="lazy" />
-  <img width="400" alt="image" src="https://github.com/user-attachments/assets/46616d23-68d5-4a14-a222-77b650363bcf" loading="lazy" />
+  <img width="400" alt="image" src="Docs/images/1.jpg" loading="lazy" />
+  <img width="400" alt="image" src="Docs/images/2.jpg" loading="lazy" />
   <br><sub>设置界面</sub>
 </p>
 
@@ -47,8 +47,8 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 
 <table align="center">
   <tr>
-    <td align="center"><img width="600" alt="javdb-home" src="https://github.com/user-attachments/assets/49604c6d-59e9-4218-887e-d1d1d3e75cd2" loading="lazy" /></td>
-    <td align="center"><img width="600" alt="javdb-lite" src="https://github.com/user-attachments/assets/b37f8600-a3fe-4518-b74d-131f0777bb43" loading="lazy" /></td>
+    <td align="center"><img width="600" alt="javdb-home" src="Docs/images/3.jpg" loading="lazy" /></td>
+    <td align="center"><img width="600" alt="javdb-lite" src="Docs/images/4.jpg" loading="lazy" /></td>
   </tr>
   <tr>
     <td align="center"><sub>JavDB主界面</sub></td>
@@ -60,8 +60,8 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 
 <table align="center">
   <tr>
-    <td align="center"><img width="600" alt="javdb-movie1" src="https://github.com/user-attachments/assets/c3ab7115-290b-4e32-8472-87b4340b134a" loading="lazy" /></td>
-    <td align="center"><img width="600" alt="javdb-movie2" src="https://github.com/user-attachments/assets/9d9c95d5-a3d5-49b0-89d6-322c7f7f02d1" loading="lazy" /></td>
+    <td align="center"><img width="600" alt="javdb-movie1" src="Docs/images/5.jpg" loading="lazy" /></td>
+    <td align="center"><img width="600" alt="javdb-movie2" src="Docs/images/6.jpg" loading="lazy" /></td>
   </tr>
   <tr>
     <td align="center"><sub>普通模式详情页</sub></td>
@@ -80,9 +80,9 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 
 <table align="center">
   <tr>
-    <td align="center"><img width="400" alt="javbus-home" src="https://github.com/user-attachments/assets/c7f673e2-e5f3-49c6-bfbe-22770c61f62c" loading="lazy" /></td>
-    <td align="center"><img width="400" alt="javbus-movie" src="https://github.com/user-attachments/assets/c1b503b1-965c-4292-9a3e-e7086069592a" loading="lazy" /></td>
-    <td align="center"><img width="400" alt="javbus-lite" src="https://github.com/user-attachments/assets/9d68c7ee-fae5-4f9b-8b63-5f42409a2db5" loading="lazy" /></td>
+    <td align="center"><img width="400" alt="javbus-home" src="Docs/images/7.jpg" loading="lazy" /></td>
+    <td align="center"><img width="400" alt="javbus-movie" src="Docs/images/8.jpg" loading="lazy" /></td>
+    <td align="center"><img width="400" alt="javbus-lite" src="Docs/images/9.jpg" loading="lazy" /></td>
   </tr>
   <tr>
     <td align="center"><sub>JavBus主界面</sub></td>
