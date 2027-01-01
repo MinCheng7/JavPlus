@@ -1,6 +1,6 @@
 # Jav Plus
 
-JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](https://github.com/hobbyfang) 的 [Jav老司机](https://github.com/hobbyfang/javOldDriver) 修改，只保留 JavDB 与 JavBus 两站。
+JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](https://github.com/hobbyfang) 的 [Jav老司机](https://github.com/hobbyfang/javOldDriver) 修改。
 
 
 ## 安装
@@ -12,7 +12,6 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 
 ### 通用
 
-- 只保留 JavDB 与 JavBus 两站（115 匹配保留，离线下载依赖）；瀑布流默认开启
 - 115 片库已有的影片在封面/海报左上角显示「✓ 已在库中」角标，不再在封面下方显示大横幅、不挪动原封面
 - 115 片库本地缓存（有片 30 天 / 无片 1 天），列表页先查缓存、未缓存的滚动到附近才逐个排队查询（间隔 350ms）；点「115离线」自动失效该番号缓存，菜单可清除全部缓存
 - 115 离线结果在页面右上角提示：成功「已加入云下载」，失败显示具体原因，不再自动刷新页面
