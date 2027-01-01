@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.4.88
+// @version      1.4.94
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -59,7 +59,7 @@
 //     新影片在下方依次追加、从左到右日期递减；窗口缩小时卡片不自适应、左右拖动查看；
 //     横版封面直接请求、不先加载海报，网格布局提前注入、慢网不先闪竖排。
 //     搜索页上方提示条、白色导航栏与卡片行两端对齐，结果不足一行时卡片左对齐。
-// 15. 导航栏加入「高清」「字幕」，移除 VR / FC2 / 类别 / 欧美入口、汉堡图标、广告与底部黑色横幅；导航背景/文字跟随主题，选中/悬停灰白半透明无圆角，下拉跟随主题；女优页保持原生每行十一个；语言默认中文；论坛导航项移除、链接新标签打开，论坛导航加入搜索框；主页与论坛导航的 JavPlus 设置均可打开设置面板，论坛帖子标题悬停为深红色且字重不变，公告行日期完整显示；
+// 15. 导航栏加入「高清」「字幕」，移除 VR / FC2 / 类别 / 欧美入口、汉堡图标、广告与底部黑色横幅；导航背景/文字跟随主题，选中/悬停灰白半透明无圆角，下拉跟随主题；女优页保持原生每行十一个；语言默认中文；论坛导航项移除、链接新标签打开，论坛导航加入搜索框；主页与论坛导航的 JavPlus 设置均可打开设置面板，论坛帖子标题悬停为深红色且字重不变，公告行日期完整显示，个人资料界面（home.php）链接在当前标签页打开、不再每次新开标签页；
 //     全局字体、瀑布流字号、瀑布流与已点影片文字颜色可自定义（默认黑字、已点 #C81919）。
 // 16. 详情页仿 JavDB 双栏：标题单独一行，左侧封面/影片信息（约 66%），磁链在封面信息下方；
 //     右侧样品图像独立卡片（每行四个），下方论坛热帖独立卡片（每行两个、封面撑满）；
@@ -67,6 +67,11 @@
 // 17. 磁链每行最多四个卡片（最小宽度时上下单列排列），复制/115离线背景与文字跟随主题，刷新时一出现就是横排卡片；JavBus简洁模式（设置开启）移除同类影片/论坛热帖/磁力投稿，同类影片普通模式标题与列表同入白色卡片；
 //     磁链区与封面信息区左右对齐，投稿输入框保留原生（点加号出现）；
 //     移除封面下方区域与「投放廣告」行，评分显示为「JavDB评分」。
+// 18. 论坛链接始终新标签页打开（个人资料页保持当前标签页切换菜单）；修复 JavBus 主页下滑加载下一页时
+//     新卡片覆盖第一行影片的问题（下一页包装层自动拆解、卡片按日期归位）。
+// 【性能】首屏样式 document-start 提前注入、封面比例/磁链高度预留防布局跳动；JavBus 横版封面直接请求、
+//     不先加载竖版海报；115 片库缓存优先、未缓存滚动到附近才排队查询；JavDB 瀑布流节流与限流退避重试、
+//     简洁模式不请求剧照/推荐图片；只保留两站代码与匹配规则，减少无关页面开销。
 // 保留的原有功能：列表瀑布流无限滚动、已阅番号标色、评分展示、磁链聚合搜索、115 离线下载、各站互跳链接。
 // 自动更新指向 GitHub 仓库 MinCheng7/JavPlus。
 
@@ -236,6 +241,20 @@
         }
         if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',markForumTopics,{once:true});
         else markForumTopics();
+
+        // 论坛链接新标签页打开：版块主题列表等内容是后加载的，启动时的一次性设置覆盖不到；
+        // 且帖子链接带 onclick="atarget(this)"，点击时按「新窗」复选框把 target 改回当前页，
+        // 所以要在冒泡阶段（内联 onclick 之后、默认跳转之前）再把 target 设为 _blank。
+        // 个人资料页（home.php）保持当前标签页。
+        document.addEventListener('click',e=>{
+            if (/home\.php$/i.test(location.pathname)) return;
+            const a=e.target.closest?.('a[href]');
+            if (!a) return;
+            const href=a.getAttribute('href')||'';
+            if (!href || href.startsWith('#') || /^javascript:/i.test(href)) return;
+            a.target='_blank';
+            a.relList.add('noopener');
+        });
         window.addEventListener('load',markForumTopics,{once:true});
         function forumURL(q){
             const url=new URL('/forum/search.php',location.origin);
@@ -1212,6 +1231,8 @@
                     gap:8px!important;justify-content:center!important;height:auto!important;
                 }
                 #waterfall .item:has(.movie-box){position:static!important;float:none!important;margin:0!important}
+                /* 下滑加载的下一页会被包进一层无类名 div 塞进容器最前面，不拆开的话整页卡片叠在第一行 */
+                #waterfall_h>:not(.item),#waterfall>:not(.item){display:contents!important}
                 #waterfall .movie-box .photo-frame{aspect-ratio:800/610;overflow:hidden}
                 html:not(.jp-bus-list-ready) #waterfall:has(.movie-box){
                     animation:jpBusListInit 900ms step-end;
@@ -1278,7 +1299,7 @@
         }
 
         if (!/actress/i.test(location.pathname)) {
-            GM_addStyle('body #waterfall_h,body #waterfall{display:grid!important;grid-template-columns:repeat(6,310px)!important;justify-content:center!important;gap:8px!important;grid-auto-flow:row!important;min-width:1840px!important;}#waterfall_h .item,#waterfall .item{position:static!important;margin:0!important;float:none!important;}#waterfall_h .movie-box{margin:0!important;width:310px!important;box-sizing:border-box!important;}body #waterfall .photo-frame,body #waterfall_h .photo-frame{width:calc(100% - 16px)!important;margin:0 auto!important;aspect-ratio:800/610!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;}#waterfall .photo-frame img,#waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;}#waterfall_h img[src*="/pics/thumb/"]{visibility:hidden!important;}');
+            GM_addStyle('body #waterfall_h,body #waterfall{display:grid!important;grid-template-columns:repeat(6,310px)!important;justify-content:center!important;gap:8px!important;grid-auto-flow:row!important;min-width:1840px!important;}#waterfall_h .item,#waterfall .item{position:static!important;margin:0!important;float:none!important;}#waterfall_h>:not(.item),#waterfall>:not(.item){display:contents!important;}#waterfall_h .movie-box{margin:0!important;width:310px!important;box-sizing:border-box!important;}body #waterfall .photo-frame,body #waterfall_h .photo-frame{width:calc(100% - 16px)!important;margin:0 auto!important;aspect-ratio:800/610!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;}#waterfall .photo-frame img,#waterfall_h .photo-frame img{width:96%!important;height:96%!important;object-fit:contain!important;}#waterfall_h img[src*="/pics/thumb/"]{visibility:hidden!important;}');
         }
     }
 
@@ -2959,7 +2980,7 @@
 
 
         static javBusScript() {
-            GM_addStyle('footer,.footer{display:none!important;}#toptb .nav-title{display:none!important;}'); if(location.pathname.includes('/forum')) document.querySelectorAll('a[href]').forEach(a=>{a.target='_blank';a.rel='noopener';}); if (GM_getValue('bus_simple',0)) GM_addStyle('body #related-waterfall.mb20,body .sky-forum-card,body .sky-related-card{display:none!important;}h4:has(+#related-waterfall),#mag-submit-show,#mag-submit{display:none!important;}'); if (GM_getValue('theme_enabled',1)) GM_addStyle(".navbar,.navbar-default{border:none!important;background-color:" + GM_getValue('search_theme_color','#3273dc') + "!important;background-image:none!important;}.navbar a,.navbar-nav li a{color:" + GM_getValue('theme_text_color','#fff') + "!important;}.navbar-nav li.active a{background-color:rgba(255,255,255,.35)!important;background-image:none!important;box-shadow:none!important;border-radius:0!important;font-weight:bold!important;}.navbar-nav li a:hover{background-color:rgba(255,255,255,.35)!important;background-image:none!important;box-shadow:none!important;border-radius:0!important;}.navbar-nav li.open a{background-color:rgba(255,255,255,.35)!important;background-image:none!important;box-shadow:none!important;}.navbar .dropdown-menu{padding:0!important;background-color:" + GM_getValue('search_theme_color','#3273dc') + "!important;}.navbar .dropdown-menu li a:hover{background-color:rgba(255,255,255,.35)!important;background-image:none!important;}.navbar .dropdown-menu li a{background-color:" + GM_getValue('search_theme_color','#3273dc') + "!important;color:" + GM_getValue('theme_text_color','#fff') + "!important;}"); document.querySelectorAll(".navbar-nav li a").forEach(a => { if (a.textContent.includes("類別") || a.textContent.includes("类别") || a.textContent.includes("歐美") || a.textContent.includes("欧美")) a.parentElement.remove(); }); document.querySelectorAll("a").forEach(a => { if (a.textContent.trim() === "English" && a.getAttribute("href") === "#") a.innerHTML = a.innerHTML.replace("English", "中文"); }); if (/^\/en(\/|$)/.test(location.pathname)) { location.replace(location.pathname.replace(/^\/en/, "") + location.search + location.hash); return; }
+            GM_addStyle('footer,.footer{display:none!important;}#toptb .nav-title{display:none!important;}'); if(location.pathname.includes('/forum') && !/home\.php$/i.test(location.pathname)) document.querySelectorAll('a[href]').forEach(a=>{a.target='_blank';a.rel='noopener';}); if (GM_getValue('bus_simple',0)) GM_addStyle('body #related-waterfall.mb20,body .sky-forum-card,body .sky-related-card{display:none!important;}h4:has(+#related-waterfall),#mag-submit-show,#mag-submit{display:none!important;}'); if (GM_getValue('theme_enabled',1)) GM_addStyle(".navbar,.navbar-default{border:none!important;background-color:" + GM_getValue('search_theme_color','#3273dc') + "!important;background-image:none!important;}.navbar a,.navbar-nav li a{color:" + GM_getValue('theme_text_color','#fff') + "!important;}.navbar-nav li.active a{background-color:rgba(255,255,255,.35)!important;background-image:none!important;box-shadow:none!important;border-radius:0!important;font-weight:bold!important;}.navbar-nav li a:hover{background-color:rgba(255,255,255,.35)!important;background-image:none!important;box-shadow:none!important;border-radius:0!important;}.navbar-nav li.open a{background-color:rgba(255,255,255,.35)!important;background-image:none!important;box-shadow:none!important;}.navbar .dropdown-menu{padding:0!important;background-color:" + GM_getValue('search_theme_color','#3273dc') + "!important;}.navbar .dropdown-menu li a:hover{background-color:rgba(255,255,255,.35)!important;background-image:none!important;}.navbar .dropdown-menu li a{background-color:" + GM_getValue('search_theme_color','#3273dc') + "!important;color:" + GM_getValue('theme_text_color','#fff') + "!important;}"); document.querySelectorAll(".navbar-nav li a").forEach(a => { if (a.textContent.includes("類別") || a.textContent.includes("类别") || a.textContent.includes("歐美") || a.textContent.includes("欧美")) a.parentElement.remove(); }); document.querySelectorAll("a").forEach(a => { if (a.textContent.trim() === "English" && a.getAttribute("href") === "#") a.innerHTML = a.innerHTML.replace("English", "中文"); }); if (/^\/en(\/|$)/.test(location.pathname)) { location.replace(location.pathname.replace(/^\/en/, "") + location.search + location.hash); return; }
             let a3 = this.waterfallButton();
             if ((/(JavBus|AVMOO|AVSOX)/g).test(document.title) || $("footer:contains('JavBus')").length) {
                 GM_addStyle(`
@@ -3026,7 +3047,7 @@
                         let sorted = [...items].sort((a,b)=>key(b).localeCompare(key(a)));
                         if (items.some((el,i)=>el!==sorted[i])) sorted.forEach(el=>c.appendChild(el));
                     };
-                    let enforce = () => { let wc = document.querySelector('#waterfall_h'); if (wc && !/actress/i.test(location.pathname)) { document.body.classList.add('sky-uncensored'); let few = wc.querySelectorAll('.item').length < 6; wc.style.setProperty('justify-content', few ? 'start' : 'center', 'important'); if (few) { let it = wc.querySelector('.item'), tb = document.querySelector('.nav-tabs'); if (it && tb) { let diff = tb.getBoundingClientRect().left - it.getBoundingClientRect().left; if (Math.abs(diff) > 0.5) wc.style.setProperty('margin-left', ((parseFloat(getComputedStyle(wc).marginLeft) || 0) + diff) + 'px', 'important'); } } else { let it2 = wc.querySelector('.item'), tb2 = document.querySelector('.nav-tabs'); if (it2 && tb2) { let d2 = tb2.getBoundingClientRect().left - it2.getBoundingClientRect().left; if (Math.abs(d2) > 0.5) wc.style.setProperty('margin-left', ((parseFloat(getComputedStyle(wc).marginLeft) || 0) + d2) + 'px', 'important'); } else wc.style.setProperty('margin-left', 'auto', 'important'); } } fixCovers(); restructure(); sortItems();
+                    let enforce = () => { let wc = document.querySelector('#waterfall_h'); if (wc) [...wc.children].filter(el=>!el.classList.contains('item')).forEach(w=>{ [...w.querySelectorAll(':scope>.item')].forEach(it=>wc.appendChild(it)); if (!w.querySelector('.item')) w.remove(); }); if (wc && !/actress/i.test(location.pathname)) { document.body.classList.add('sky-uncensored'); let few = wc.querySelectorAll('.item').length < 6; wc.style.setProperty('justify-content', few ? 'start' : 'center', 'important'); if (few) { let it = wc.querySelector('.item'), tb = document.querySelector('.nav-tabs'); if (it && tb) { let diff = tb.getBoundingClientRect().left - it.getBoundingClientRect().left; if (Math.abs(diff) > 0.5) wc.style.setProperty('margin-left', ((parseFloat(getComputedStyle(wc).marginLeft) || 0) + diff) + 'px', 'important'); } } else { let it2 = wc.querySelector('.item'), tb2 = document.querySelector('.nav-tabs'); if (it2 && tb2) { let d2 = tb2.getBoundingClientRect().left - it2.getBoundingClientRect().left; if (Math.abs(d2) > 0.5) wc.style.setProperty('margin-left', ((parseFloat(getComputedStyle(wc).marginLeft) || 0) + d2) + 'px', 'important'); } else wc.style.setProperty('margin-left', 'auto', 'important'); } } fixCovers(); restructure(); sortItems();
                         $("#waterfall_h .item").each((i, el) => {
                             el.style.setProperty("position", "static", "important");
                             el.style.setProperty("top", "auto", "important");
@@ -6043,7 +6064,7 @@
                 .header_hobby {font-weight: bold;text-align: right;width: 75px;} /*javbus*/
             `);
             if (!/^\/forum(?:\/|$)/i.test(location.pathname)) Jav.javBusScript();
-            else document.querySelectorAll('a[href]').forEach(a=>{a.target='_blank';a.relList.add('noopener');});
+            else if (!/home\.php$/i.test(location.pathname)) document.querySelectorAll('a[href]').forEach(a=>{a.target='_blank';a.relList.add('noopener');});
         }
 
         Jav.javDBScript();
