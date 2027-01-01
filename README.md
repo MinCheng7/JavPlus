@@ -19,6 +19,9 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 - **简洁模式**　JavDB 和 JavBus 可分别开启，减少页面中的附加内容。
 - **高级设置**　可单独开关「JavDB每周推荐」，也可调整两站域名。修改后点击「保存」。
 
+  <img width="400" alt="image" src="Docs/images/Settings.jpg" loading="lazy" />
+
+
 ## 功能
 
 ### 通用
@@ -29,11 +32,6 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 
 - 性能优化：首屏样式提前注入（document-start）、封面比例与磁链高度预留防布局跳动；JavBus 横版封面直接请求、不先加载竖版海报；115 片库缓存优先、未缓存滚动到附近才排队查询；JavDB 瀑布流节流与限流退避重试，简洁模式不请求剧照/推荐图片；只保留两站代码与匹配规则，无关页面不运行
 
-<p align="center">
-  <img width="400" alt="image" src="Docs/images/1.jpg" loading="lazy" />
-  <img width="400" alt="image" src="Docs/images/2.jpg" loading="lazy" />
-  <br><sub>设置界面示例，选项以当前版本为准</sub>
-</p>
 
 ### JavDB
 
