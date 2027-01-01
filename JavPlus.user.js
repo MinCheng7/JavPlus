@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.4.94
+// @version      1.5.0
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -67,11 +67,6 @@
 // 17. 磁链每行最多四个卡片（最小宽度时上下单列排列），复制/115离线背景与文字跟随主题，刷新时一出现就是横排卡片；JavBus简洁模式（设置开启）移除同类影片/论坛热帖/磁力投稿，同类影片普通模式标题与列表同入白色卡片；
 //     磁链区与封面信息区左右对齐，投稿输入框保留原生（点加号出现）；
 //     移除封面下方区域与「投放廣告」行，评分显示为「JavDB评分」。
-// 18. 论坛链接始终新标签页打开（个人资料页保持当前标签页切换菜单）；修复 JavBus 主页下滑加载下一页时
-//     新卡片覆盖第一行影片的问题（下一页包装层自动拆解、卡片按日期归位）。
-// 【性能】首屏样式 document-start 提前注入、封面比例/磁链高度预留防布局跳动；JavBus 横版封面直接请求、
-//     不先加载竖版海报；115 片库缓存优先、未缓存滚动到附近才排队查询；JavDB 瀑布流节流与限流退避重试、
-//     简洁模式不请求剧照/推荐图片；只保留两站代码与匹配规则，减少无关页面开销。
 // 保留的原有功能：列表瀑布流无限滚动、已阅番号标色、评分展示、磁链聚合搜索、115 离线下载、各站互跳链接。
 // 自动更新指向 GitHub 仓库 MinCheng7/JavPlus。
 
@@ -126,6 +121,168 @@
     function jpRequestSettings() {
         if (jpOpenSettings) jpOpenSettings();
         else jpSettingsQueued = true;
+    }
+    // 在列表卡片进入 DOM 时同步处理原生状态，首屏与后续追加使用同一函数。
+    const jpStatusSelector='.tags > span,.tags .tag,.cover span,.cover div,.video-cover span,.video-cover div,.tag,.play-button,.play-btn,.cover a,.cover label,.video-cover a,.video-cover label';
+    const JAVDB_ITEM_SELECTOR = '.movie-list.v.cols-4.vcols-8 .item:not(.jp-weekly *), .movie-list.v.cols-4.vcols-5 .item:not(.jp-weekly *), .movie-list.h.cols-4.vcols-8 .item:not(.jp-weekly *), .movie-list.h.cols-4.vcols-5 .item:not(.jp-weekly *)';
+    function jpOneUrl(avid){
+        return "https://onejav.com/search/" + avid.replace(/-|FC2|PPV/g, "");
+    }
+    function jpMountSites(e){
+        if(e.querySelector('.jp-site-row') || !e.matches(JAVDB_ITEM_SELECTOR)) return;
+        const avid=e.querySelector('.video-title strong')?.textContent.trim();
+        if(!avid) return;
+        const row=document.createElement('div');
+        row.className='jp-site-row';
+        row.addEventListener('click',event=>event.stopPropagation());
+        const code=encodeURIComponent(avid);
+        const add=(name,url)=>{
+            const link=document.createElement('a');
+            link.href=url;
+            link.target='_blank';
+            link.rel='noopener';
+            link.dataset.jpColor=name;
+            link.textContent=name;
+            row.append(link);
+        };
+        add('JavStore','https://javstore.net/search/'+code.replace(/-/g,'+')+'.html');
+        const form=document.createElement('form');
+        form.method='post';
+        form.action='https://www.jav321.com/search';
+        form.target='_blank';
+        form.rel='noopener';
+        form.innerHTML='<input type="hidden" name="sn"><button type="submit" data-jp-color="Jav321">Jav321</button>';
+        form.elements.sn.value=avid;
+        row.append(form);
+        add('OneJav',jpOneUrl(avid));
+        add('JavLib','https://'+GM_getValue('javlib_url','www.javlibrary.com')+'/cn/vl_searchbyid.php?keyword='+code);
+        add('JavBus','https://'+GM_getValue('javbus_url','www.javbus.com')+'/'+code);
+        // Keep the independent links outside the main anchor to avoid nested anchors/forms.
+        e.classList.add('jp-site-card');
+        e.append(row);
+    }
+    function jpUpdateCardStates(e){
+        if(!e || e.closest('.jp-weekly')) return;
+        jpMountSites(e);
+        const cover=e.querySelector('.cover:not(img),.video-cover:not(img)') || e.querySelector('img')?.parentElement;
+        if(!cover) return;
+        const flags=new Set();
+        let stamp="";
+        for(const node of e.querySelectorAll(jpStatusSelector)){
+            if(node.closest('.jp-cover-states,.jp-site-row,.jp-update-stamp') || node===cover || node.contains(cover) || node.querySelector('img,video,picture,.jp-cover-states')) continue;
+            const t=node.textContent.replace(/\s/g,'');
+            const date=t.match(/^(今日|昨日)(新|首)[种種]$/);
+            if(date){
+                const next=date[1]+(date[2]==='首'?'首发':'更新');
+                if(!stamp || next.startsWith('今日')) stamp=next;
+            }else{
+                if(!t || t==='可播放' || !/^(?:含)?(?:磁[鏈链力]|(?:中字|中文字幕|字幕)(?:磁[鏈链力])?|LTX(?:破解)?(?:中字|字幕)?(?:磁[鏈链力])?|(?:LTX(?:破解)?)?(?:中字)?可播放)$/i.test(t)) continue;
+                if(/磁/.test(t)) flags.add('磁链');
+                if(/中字|字幕/.test(t)) flags.add('中字');
+                if(/LTX/i.test(t)) flags.add('LTX');
+            }
+            if(!node.hasAttribute('data-jp-native-state')) node.setAttribute('data-jp-native-state','');
+        }
+        const kind=flags.has('LTX')?(flags.has('中字')?'LTX中字':'LTX'):
+            flags.has('中字')?'中字':flags.has('磁链')?'磁链':'';
+        const names=kind?[kind]:[];
+        let mark=cover.querySelector(':scope > .jp-update-stamp');
+        if(!stamp) mark?.remove();
+        else if(!mark || mark.textContent!==stamp){
+            if(!cover.matches('.cover,.video-cover') && getComputedStyle(cover).position==='static') cover.style.position='relative';
+            if(!mark){
+                mark=document.createElement('span');
+                mark.className='jp-update-stamp';
+                cover.append(mark);
+            }
+            mark.dataset.day=stamp.slice(0,2);
+            mark.textContent=stamp;
+        }
+        for(const labels of e.querySelectorAll('.tags.has-addons')){
+            labels.classList.toggle('jp-empty-state-row',Boolean(labels.children.length &&
+                [...labels.children].every(n=>n.hasAttribute('data-jp-native-state')||!n.textContent.trim())));
+        }
+        let group=cover.querySelector(':scope > .jp-cover-states');
+        if(!names.length){group?.remove();return;}
+        if(group && group.dataset.jpStates===names.join(',')) return;
+        if(!cover.matches('.cover,.video-cover') && getComputedStyle(cover).position==='static') cover.style.position='relative';
+        if(!group){
+            group=document.createElement('div');
+            group.className='jp-cover-states';
+            cover.append(group);
+        }
+        group.dataset.jpStates=names.join(',');
+        group.replaceChildren(...names.map(name=>{
+            const badge=document.createElement('span');
+            badge.dataset.jpColor=name;
+            badge.textContent=name;
+            return badge;
+        }));
+
+    }
+    if(jpDB && !/^\/v\//.test(location.pathname)){
+        // 同标签页刷新时，在列表解析前预加载上一屏可见封面。
+        const key='jp:visibleCovers:1';
+        try {
+            const saved=JSON.parse(sessionStorage.getItem(key));
+            sessionStorage.removeItem(key);
+            if(performance.getEntriesByType('navigation')[0]?.type==='reload' &&
+               saved?.page===location.href && Date.now()-saved.time<30000){
+                for(const url of saved.urls.slice(0,15)){
+                    if(!/^https:\/\//i.test(url)) continue;
+                    const link=document.createElement('link');
+                    link.rel='preload';
+                    link.as='image';
+                    link.href=url;
+                    (document.head || document.documentElement).append(link);
+                }
+            }
+        } catch {}
+        window.addEventListener('pagehide',()=>{
+            const urls=new Set();
+            for(const img of document.querySelectorAll('.movie-list .item img')){
+                const r=img.getBoundingClientRect();
+                if(r.bottom<=0 || r.top>=innerHeight || r.width<90 || r.height<60) continue;
+                if(img.currentSrc && img.naturalWidth && !img.crossOrigin && /^https:\/\//i.test(img.currentSrc))
+                    urls.add(img.currentSrc);
+                if(urls.size>=15) break;
+            }
+            try {
+                sessionStorage.setItem(key,JSON.stringify({page:location.href,time:Date.now(),urls:[...urls]}));
+            } catch {}
+        });
+        const prioritized=new WeakSet();
+        let remaining=15;
+        function prepareCard(card){
+            if(remaining>0){
+                const img=card.querySelector('.cover img,.video-cover img,img.cover,img.video-cover');
+                if(img && !prioritized.has(img)){
+                    prioritized.add(img);
+                    remaining--;
+                    img.loading='eager';
+                    const src=img.dataset.src || img.dataset.original;
+                    if(src && !img.srcset && img.getAttribute('src')!==src) img.src=src;
+                }
+            }
+            jpUpdateCardStates(card);
+        }
+        const refreshStates=records=>{
+            const cards=new Set();
+            for(const record of records){
+                const target=record.target.nodeType===1?record.target:record.target.parentElement;
+                if(target?.closest('.jp-cover-states,.jp-site-row,.jp-update-stamp')) continue;
+                const card=target?.closest('.movie-list .item');
+                if(card) cards.add(card);
+                for(const node of record.addedNodes){
+                    if(node.nodeType!==1 || node.matches('.jp-cover-states,.jp-site-row,.jp-update-stamp')) continue;
+                    if(node.matches('.movie-list .item')) cards.add(node);
+                    node.querySelectorAll('.movie-list .item').forEach(c=>cards.add(c));
+                }
+            }
+            cards.forEach(prepareCard);
+        };
+        new MutationObserver(refreshStates).observe(document,{childList:true,subtree:true,characterData:true});
+        document.querySelectorAll('.movie-list .item').forEach(prepareCard);
     }
     // 首页初始化与分类局部刷新共用两个原生排序按钮的尺寸。
     function alignJavDBSortButton(button, reference) {
@@ -607,6 +764,63 @@
             });
             observer.observe(document,{childList:true});
         };
+        // 桌面列表在原生工具栏搬移前后都使用相同的内容宽度。
+        // 刷新错位修复：容器宽度与封面比例在解析前就无条件定死，不等 :has(.movie-list)
+        // 匹配或图片加载后再收缩/撑高，避免首帧全宽高卡、随后跳回最终布局。
+        if (/^\/(?:search\/?)?$/.test(location.pathname)) injectEarly(`
+            @media (min-width:1200px){
+                body > section.section{
+                    box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+                    padding-inline:1rem!important;margin-inline:0!important;
+                }
+                section.section > .container{
+                    box-sizing:border-box!important;min-width:0!important;
+                    width:calc(100% - 32px)!important;max-width:calc(100% - 32px)!important;
+                    margin-inline:auto!important;
+                }
+                .movie-list .item :is(.cover,.video-cover){
+                    aspect-ratio:1.48!important;overflow:hidden!important;
+                }
+                .movie-list .item :is(.cover,.video-cover) > img,
+                .movie-list .item :is(.cover,.video-cover) > picture > img{
+                    width:100%!important;height:100%!important;object-fit:contain!important;
+                }
+            }
+        `);
+        injectEarly(`
+            @media (min-width:1200px){
+                html:has(section.section > .container .movie-list.cols-4){
+                    overflow-x:clip!important;
+                }
+                body > section.section:has(> .container .movie-list.cols-4){
+                    box-sizing:border-box!important;
+                    width:100%!important;max-width:100%!important;min-width:0!important;
+                    padding-inline:1rem!important;margin-inline:0!important;
+                }
+                section.section > .container:has(.movie-list.cols-4){
+                    box-sizing:border-box!important;min-width:0!important;
+                    width:calc(100% - 32px)!important;max-width:calc(100% - 32px)!important;
+                    margin-inline:auto!important;
+                }
+                section.section > .container:has(.movie-list.cols-4) :is(.movie-list,.main-tabs-wrap,.toolbar,.tabs.is-boxed){
+                    min-width:0!important;box-sizing:border-box!important;
+                }
+                html.jp-sort-pending .container:has(.movie-list.h.cols-4) .toolbar .toolbar-sort{
+                    visibility:hidden!important;
+                }
+                .container:has(.movie-list.h.cols-4) .main-tabs-wrap{
+                    border-bottom:none!important;
+                }
+            }
+        `);
+        if(document.readyState==='loading' && document.documentElement){
+            const root=document.documentElement;
+            root.classList.add('jp-sort-pending');
+            const release=()=>root.classList.remove('jp-sort-pending');
+            document.addEventListener('DOMContentLoaded',release,{once:true});
+            setTimeout(release,1800);
+        }
+
         // JavDB 简洁模式：只隐藏首页分类栏前三项。
         // 保持节点与文字在 DOM 中，供导航识别、缓存和局部切换使用。
         if (GM_getValue('db_simple',0)) {
@@ -647,7 +861,7 @@
         }
         // 使用原有五个评分图标的颜色，不等待图标字体加载。
         injectEarly(`
-            body .movie-list .item :is(.cover,.video-cover) {text-align:center!important;background-position:center!important}
+            body .movie-list .item :is(.cover,.video-cover) {position:relative;text-align:center!important;background-position:center!important}
             body .movie-list .item :is(.cover,.video-cover) > img, body .movie-list .item :is(.cover,.video-cover) > picture > img, body .movie-list .item img:is(.cover,.video-cover) {
                 display:block!important;margin-inline:auto!important;float:none!important;
                 left:0!important;right:0!important;object-fit:contain!important;object-position:50% 50%!important;
@@ -687,13 +901,6 @@
                 body .movie-list.h.cols-4:is(.vcols-8,.vcols-5) > .item .tags.has-addons {
                     display:flow-root!important;white-space:normal!important;height:auto!important;
                 }
-                body .movie-list.h.cols-4:is(.vcols-8,.vcols-5) .jp-date-sites {
-                    display:flex!important;align-items:center;gap:2px;flex-wrap:wrap;
-                    height:auto!important;margin-bottom:3px!important;
-                }
-                body .movie-list.h.cols-4:is(.vcols-8,.vcols-5) .jp-date-sites > a:has(.hobby){display:block;margin:0}
-                body .movie-list.h.cols-4:is(.vcols-8,.vcols-5) .jp-date-sites > a.jp-first-site{margin-left:auto!important}
-                body .movie-list.h.cols-4:is(.vcols-8,.vcols-5) .jp-date-sites .hobby,
                 body .movie-list.h.cols-4:is(.vcols-8,.vcols-5) > .item .tags .tag {
                     padding-inline:4px!important;font-size:min(12px,.91vw)!important;
                     box-sizing:border-box!important;white-space:nowrap!important;
@@ -702,25 +909,49 @@
         `);
         // 影片卡片的状态与站点标签
         injectEarly(`
-            body .movie-list .item .jp-date-sites {gap:4px!important;margin-bottom:5px!important;padding-right:5px!important}
-            body #waterfall.movie-list .item .tags.has-addons.jp-labels {
-                display:flex!important;align-items:center;flex-wrap:wrap!important;gap:5px 4px!important;
-                box-sizing:border-box!important;padding-right:5px!important;height:auto!important;min-height:22px;
+            body .movie-list .item :is([data-jp-native-state],.jp-empty-state-row){display:none!important}
+            body .movie-list .item.jp-site-card{
+                display:flex;flex-direction:column;min-width:0;
+                background:var(--jp-card-bg,#fff)!important;
+                border-radius:var(--jp-card-radius,0px);overflow:hidden;
             }
-            .jp-labels .jp-sites {margin-left:auto;display:flex;flex-flow:row-reverse wrap;gap:5px 4px;max-width:100%}
-            .jp-sites>a,.jp-date-sites>a:has(.hobby){display:inline-flex!important;margin:0!important;padding:0!important}
-            body #waterfall.movie-list .item .tag[data-jp-color] {
-                background:var(--jp-pale)!important;color:var(--jp-ink)!important;
-                float:none!important;display:inline-flex!important;justify-content:center;align-items:center;
-                margin:0!important;padding:0 6px!important;box-sizing:border-box!important;
-                border:none!important;border-radius:4px!important;height:22px!important;
-                font-size:12px!important;font-weight:500!important;line-height:1!important;
-                white-space:nowrap!important;transition:background-color 150ms,color 150ms!important;
+            body .movie-list .item.jp-site-card > a.box{
+                margin-bottom:0!important;flex:1 1 auto;min-width:0;
+                box-shadow:none!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;
             }
-            body #waterfall.movie-list .item .tag[data-jp-color]:hover,
-            body #waterfall.movie-list .item a:focus-visible>.tag[data-jp-color] {
-                background:var(--jp-brand)!important;color:white!important;
+            body .movie-list .item .jp-site-row{
+                order:99;position:relative;z-index:3;display:flex!important;flex-wrap:wrap!important;
+                justify-content:flex-start;gap:4px;align-items:center;
+                width:100%;min-width:0;box-sizing:border-box;margin-top:auto;
+                padding:4px 6px 6px;background:var(--jp-card-bg,#fff)!important;
             }
+            .jp-site-row>form{display:contents!important}
+            body .movie-list .item .jp-site-row [data-jp-color]{
+                display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto!important;
+                padding:0 5px!important;min-width:max-content!important;margin:0!important;border:0!important;
+                border-radius:4px;height:23px;white-space:nowrap;box-sizing:border-box;
+                font:inherit;font-size:12px!important;font-weight:500;line-height:1!important;
+                background:var(--jp-pale)!important;color:var(--jp-ink)!important;cursor:pointer;
+                pointer-events:auto!important;text-decoration:none!important;
+            }
+            body .movie-list .item .jp-site-row [data-jp-color]:is(:hover,:focus-visible){
+                background:var(--jp-brand)!important;color:#fff!important;
+            }
+            body .movie-list .item .jp-update-stamp{
+                position:absolute!important;bottom:6px;right:6px;z-index:4;pointer-events:none;
+                border-radius:5px;padding:0 7px;line-height:22px!important;font-size:12px!important;
+                font-weight:600;white-space:nowrap;background:#eee9ff!important;color:#553d91!important;
+                box-shadow:0 1px 4px #0003;
+            }
+            body .movie-list .item .jp-update-stamp[data-day="今日"]{
+                background:#e0f2ff!important;color:#125987!important;
+            }
+            .jp-cover-states{position:absolute;top:6px;right:6px;z-index:4;display:flex;gap:4px;pointer-events:none}
+            .jp-cover-states [data-jp-color]{display:inline-flex;align-items:center;background:var(--jp-pale)!important;
+                color:var(--jp-ink)!important;font-size:12px!important;font-weight:600;line-height:22px;
+                padding:0 6px;border-radius:4px;box-shadow:0 1px 4px #0003}
+            [data-jp-color="LTX"],
+            [data-jp-color="LTX中字"]{--jp-pale:#ffe5d6;--jp-ink:#a53710}
             [data-jp-color="磁链"]{--jp-pale:#E6F7EF;--jp-ink:#16865C;--jp-brand:#48c78e}
             [data-jp-color="中字"]{--jp-pale:#FFF4D6;--jp-ink:#A66B00;--jp-brand:#e4a21a}
             [data-jp-color="JavStore"]{--jp-pale:#FCE8E8;--jp-ink:#B42323;--jp-brand:#ad1d18}
@@ -730,6 +961,11 @@
             [data-jp-color="JavBus"]{--jp-pale:#FFF2D6;--jp-ink:#B87500;--jp-brand:#febe00}
         `);
         // 首页和搜索页在网站绘制前应用最终字体和搜索栏样式。
+        // 分类页在首帧使用最终字号，避免后续加载全局字体时改变行高。
+        injectEarly(`
+            .movie-list .item,.movie-list .item *{font-size:${GM_getValue('flow_size',14)}px!important}
+            .movie-list .item .tags:empty{display:none!important}
+        `);
         const earlyList = /^\/(?:search\/?)?$/.test(location.pathname);
         if (earlyList) {
             const font = GM_getValue('flow_font','默认');
@@ -1317,7 +1553,6 @@
 
     'use strict';
     const EMPTY_IMAGE_DATA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAB4CAMAAABsOSjPAAAAn1BMVEUAAAD/lgD/x3f/zoj/nRH/3Kr/+e7/sD//68z/1Zj/qzP/skT/uVX/9eX/pCL/oh3/wGb/8d3/4LL/5Lv/2aL/tUv/kAD/0o//9uj/v2L/mQn//vv//Pf/rjf/+vL/1pn/2pT/mAX/kwD/+/X/9OH/4rb/qzD/qSX/mAH/6sn/6cL/26f/y4D/nxr/vV7/uU//wnH/7tb/1YX/wEL/nypWdfcGAAAAAXRSTlMAQObYZgAABOdJREFUeNrs2F1TgkAYhmGeRMRWLbDlS5BAUPysqf7/b6sYt600dQ8a3nW4T3Teo2uWHRYw2tquMOiU5mhDl64ADR36jdZhsVv0X7XoFn2iFt2iT9Si/wG93AxY73Q8fLAooW2GizI7MRm0j4tLCiJoBTPyN4sE2s6h0o4EmkMprySAXmaK6CcC6A0UG1nNowdQLFo2j2aQmTxMKpyrbB7dk5rd54VfLXAmlxI6NOqKrUZocygOG43QXEycSB90KCZTUx90Mvk6bvRBV+P95F6jPY1RUQ9SrW55uPOdqR3id3kUEUYDkZkdmu8da731KrLoI3mPxkfDV486Ovthrps800aPUrs7l2ZR6uV00XPrc2GZMMtWC7Lo26Aez7gwyyxGFJ0MxWHOhVlmlW7pugE1dL03hPpl/y/wA2KfxX6gk++62cSoixkShxba9fuywjgsfgKwHZNCHyuYfVtvjjqfOHqdSWHMsG8XU0Z3I6Av98ZXi5vOR5uNQxDtVoBQzzhk+f63Sw+9juQenjKiz9Pj/oNsnQ4qYeNpZ0H1JYBBsWzVPPoZim2L5tElFOsRuOXFc6iVEkAbXSiVTCigjRAKmTaNE/G9nfNtbRsGwnjudBKW5Gk2ZtCtsJcb7N2+/5ebHv1JXROEkkFxih6IkSr57ufrnaQ2Ia93UP/4c5pt3Ar16dvfE509XpT/Hb62FX593852YHp9+dLWz3MfTfc686cQbmpAD+iGBvSAbmhAD+iGBvSAbmhAD+iGBvSAbuhjoDdKErYPmDSBttISWRvzhJI899m1tDShFRW5B6AnomBqSzXn3fWWANPchDbMMxF74segq3khf/h3X3g3b+Ek02V3aUFX+2QuD2l9e6vFH35VimjaQaPTr7mVHtW+XB6TAXRO5uVgRP8fNPdCM81WyCsp0dOeiBaDGY4o28GgqB00C7l8s5RhHx8iUFK4BW0dkdMpoyY493E4TJ5ydFUgCoFUL/RMQkViriXKGKgIS26pN2ht4a1Az7WkpZg5FuIGs8XBlrocp2uC59LNsv3QlO/2uH9DgwEINws7kmSdWWqZAE7jQRSMlGGPJULzgnv0EVqn1W9B6WP2CqcuuaJkZioOSN8BHVZHHoZtZIELXEL8cQ7JQrIiVXgPfXGYBCOeJKWGOmYEoANHpUBbuPKANrUFCy6aVWkJNdIPzYBzIArx4hBPQJucDj72HYVdduThtMXQpsjF4SVX0RFaJ9LqJLl0FTqatQgDPNdlowNaXyPtk5EKyPl2kzyuggdBytj96pGjKiTLFdqRugFt3kFzju+a/Sm0MnTOvP5IAzVlAeotxF6YLlYigaDAHfh8gpw8rhU6Q0U5pIdGKekMvd2ABqCCWcYMC9S5ACAxVS38diEaR1kqBwoGcImvrAAbUC7J2ny/eVtAgw1yZUjfgjZCZXE3lOUL9BxdrVIdNKEnKuIYX1egLZy4sphMBq0ggAB13bprOCu1zwsWCqORHmiXM8hSn9HCZ/aspdC000Nx1npZGVXFKl0AwmwvVuU5a4lcXgOqlLqy8ARUZnUcgnjXMdcjiI4ty7q4W9kWHjXx2oDul+rdiU/yR4C28SV9B5SzQJtr0nfoLNDlIOFNz9zTQKfi031TzwN9hwb0gG5oQA/oDxR9iq80ehI9PfQT6amhh4Y+k/4BYXA+w/0JM4sAAAAASUVORK5CYII=';
-    const JAVDB_ITEM_SELECTOR = '.movie-list.v.cols-4.vcols-8 .item:not(.jp-weekly *), .movie-list.v.cols-4.vcols-5 .item:not(.jp-weekly *), .movie-list.h.cols-4.vcols-8 .item:not(.jp-weekly *), .movie-list.h.cols-4.vcols-5 .item:not(.jp-weekly *)';
     const BTSOW_DOMAIN = 'btsow.motorcycles';
     const JAVDB_DOMAIN = 'javdb.com';
     const TORRENTKITTY_DOMAIN = 'www.torrentkitty.one';
@@ -1987,8 +2222,7 @@
          */
         static getOneJavSearchUrl(avid) {
             //FC2-PPV-9999999 => 9999999 , ABP-999 => ABP999
-            avid = avid.replace(/-|FC2|PPV/g, "");
-            return "https://onejav.com/search/" + avid;
+            return jpOneUrl(avid);
         }
         /**
          * 获取查询blogjav的番号处理过后的查询字符
@@ -4177,10 +4411,14 @@
                         const compactPlay = () => {
                             const cover = col.querySelector('img.video-cover');
                             if (!cover) return;
-                            const match = el => /^播放(?:中字|中文字幕|中文|字幕)?正片$/.test(el.textContent.replace(/\s/g,''));
-                            const label = [...col.querySelectorAll('a,button,span,div,strong,p,[role="button"]')].find(el=>!el.contains(cover) && match(el));
+                            // LTX 角标可能是按钮内的独立节点，textContent 会附加第二个 LTX。
+                            const match = el => /^播放(?:(?:中字|中文字幕|中文|字幕)|LTX|破解)*正片(?:LTX|中字|破解)*$/i.test(el.textContent.replace(/\s/g,''));
+                            const candidates = [...col.querySelectorAll('a,button,span,div,strong,p,[role="button"]')]
+                                .filter(el=>!el.contains(cover) && !el.closest('.jp-small-play') && match(el));
+                            const label = candidates.find(el=>el.matches('a,button,[role="button"]')) || candidates.pop();
                             if (!label) return;
-                            const action = label.closest('a,button,[role="button"]') || label;
+                            const target = label.closest('a,button,[role="button"]');
+                            const action = target && !target.contains(cover) ? target : label;
                             let overlay = label;
                             while (overlay.parentElement && overlay.parentElement !== col &&
                                 !overlay.parentElement.contains(cover) && match(overlay.parentElement)) overlay = overlay.parentElement;
@@ -4192,7 +4430,6 @@
                                 cover.style.setProperty('object-position','50% 50%','important');
                                 playResize.observe(cover);
                             }
-                            if (getComputedStyle(host).display === 'inline') host = col;
                             if (getComputedStyle(host).position === 'static') host.style.position='relative';
                             let btn = col.querySelector('.jp-small-play');
                             if (!btn) {
@@ -4202,7 +4439,7 @@
                                 host.appendChild(btn);
                             }
                             placePlay();
-                            btn.title=label.textContent.trim();
+                            btn.title=label.textContent.trim().replace(/正片\s*LTX$/i,'正片');
                             btn.setAttribute('aria-label',btn.title);
                             btn.onclick=e=>{e.preventDefault();e.stopPropagation();action.click();};
                         };
@@ -4814,65 +5051,10 @@
                 // javdb列表内容排版处理
                 if ((/(JavDB)/g).test(document.title) && elems) {
                     elems.toArray().forEach(e => {
-                        //移除新种标签
-                        $(e).find(".tags.has-addons span:not(.tag.is-success,.tag.is-warning)").remove();
-                        const $div = $(e).find(".tags.has-addons").first().addClass('jp-labels');
-                        const avid = $(e).find(".video-title strong").text();
-                        $div.find('.tag.is-success,.tag.is-warning').each(function(){
-                            const name=this.classList.contains('is-warning')?'中字':'磁链';
-                            this.dataset.jpColor=name;
-                            this.textContent=name==='磁链' && /鏈/.test(this.textContent)?'磁鏈':name;
-                        });
-                        if (!$("#waterfall").hasClass("v cols-4 vcols-8")) {
-                            $div.append(`
-                                        <a title="可忽略" href="https://${GM_getValue('avsox_url')}/cn/search/${avid}" target="_blank">
-                                            <span class="tag hobby" style="margin-right: 5px;background-color:#bf9be6;display:none;">avsox</span>
-                                        </a>
-                                        <a title="无码 JAV资源站" href="https://${GM_getValue('javbus_url')}/${avid}" target="_blank">
-                                            <span class="tag hobby" style="margin-right: 5px;background-color:#febe00;">JavBus</span>
-                                        </a>
-                                        <a title="有码 JAV资源站" href="https://${GM_getValue('javlib_url')}/cn/vl_searchbyid.php?keyword=${avid}" target="_blank">
-                                            <span class="tag hobby" style="margin-right: 0px;background-color:#f908bb;">JavLib</span>
-                                        </a>
-                                        <a title="FC2 JAV资源站" href="${Common.getOneJavSearchUrl(avid)}" target="_blank">
-                                            <span class="tag hobby" style="margin-right: 3px;background-color:#00d1b2;">OneJav</span>
-                                        </a>
-                                    `);
-                            let $a = $(`
-                                        <a title="素人 JAV资源站" href="javascript:void(0);">
-                                            <span class="tag hobby" style="margin-right: 0px;background-color:#418fa7;">Jav321</span>
-                                        </a>
-                                    `);
-                            $div.append(Common.jav321LinkMousedown($a, avid));
-
-                            let $b = $(`
-                                        <a title="综合 JAV资源站" href="javascript:void(0);">
-                                            <span class="tag hobby" style="margin-right: 0px;background-color:#ad1d18;">JavStore</span>
-                                        </a>
-                                    `);
-                            $div.append(Common.javstoreLinkMousedown($b, avid));
-                            if (e.closest('.movie-list.h.cols-4:is(.vcols-8,.vcols-5)') &&
-                                matchMedia('(min-width:1200px)').matches) {
-                                const date = Array.from(e.querySelectorAll('.meta, time, .date, div, span'))
-                                    .find(n => /^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}$/.test(n.textContent.trim()));
-                                if (date && $div.length) {
-                                    date.classList.add('jp-date-sites');
-                                    $b.addClass('jp-first-site');
-
-                                    date.append($b[0], $a[0]);
-                                }
-                            }
-
-                            const sites=document.createElement('div');
-                            sites.className='jp-sites';
-                            for (const badge of e.querySelectorAll('.tags .tag.hobby,.jp-date-sites .tag.hobby')) {
-                                const name=badge.textContent.trim();
-                                if (!['JavStore','Jav321','OneJav','JavLib','JavBus'].includes(name)) continue;
-                                badge.dataset.jpColor=name;
-                                const link=badge.closest('a');
-                                if(link && link.parentElement===$div[0]) sites.append(link);
-                            }
-                            if (sites.childElementCount) $div.append(sites);
+                        const avid=e.querySelector('.video-title strong')?.textContent.trim();
+                        if(!avid) return;
+                        jpUpdateCardStates(e);
+                        {
                             // 提取评分数、评分人数
                             $(e).attr("score", $(e).find('.score>span').text().match(/-?(?:\d+(?:\.\d*)?|\.\d+)/g)?.[0]);
                             $(e).attr("usernum", $(e).find('.score>span').text().match(/-?(?:\d+(?:\.\d*)?|\.\d+)/g)?.[1]);
@@ -6085,6 +6267,9 @@
     else runReady();
     }
 })();
+
+
+
 
 
 

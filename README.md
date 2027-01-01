@@ -8,6 +8,8 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 [点击安装 Jav Plus](https://raw.githubusercontent.com/MinCheng7/JavPlus/main/JavPlus.user.js)
 
 
+> 建议打开简洁模式以减少资源占用。
+
 ## 功能
 
 ### 通用
@@ -94,3 +96,7 @@ JavDB / JavBus 优化脚本（Tampermonkey 用户脚本），基于 [Hobby](http
 ## 协议
 
 协议 GPL-3.0。
+
+---
+
+使用 [Muse AI](https://muse.ai/join)（邀请码：VR0G72）和 Chat GPT 协助完成。
