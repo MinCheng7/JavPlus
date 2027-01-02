@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build47)
+// @version      1.6.0(build48)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build47) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build48) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     // 页面内自定义滚动条：顶部不超过黑色导航栏，隐藏原生滚动条。
@@ -2284,7 +2284,7 @@
         function readStars(root){
             return Number(root?.querySelector('input:is([type=hidden],:checked):is([name*=score],[name*=rating],[name*=star])')?.value)||0;
         }
-        async function reloadOpinions(seq=revision,expected){
+        async function reloadOpinions(seq=revision,expected,modal){
             try{
                 const res=await fetch(location.href,{cache:'no-store'});
                 if(!res.ok)return;
@@ -2298,6 +2298,21 @@
                 const id=doc.querySelector('.review-buttons [data-method="delete"]')?.href.match(/\/reviews\/(\d+)/)?.[1];
                 updateOwn(saved,expected?.deleted?'':id,readStars(edit?.form)||expected?.stars);
                 syncReviewTotal(doc);
+                if(expected && !expected.deleted){
+                    // 保存成功后关闭发表窗口，并用站点返回的完整卡片替换预览。
+                    modal?.classList.remove('is-active');
+                    document.documentElement.classList.remove('is-clipped');
+                    const list=document.getElementById('reviews');
+                    const own=[...(doc.querySelector('#reviews')?.querySelectorAll('.review-item,.media,.review,.comment-item,[data-review-id]')||[])]
+                        .find(c=>c.textContent.replace(/\s/g,'').includes(saved.replace(/\s/g,'')));
+                    if(list && own && saved){
+                        list.querySelector('.jp-own-preview')?.remove();
+                        const card=document.importNode(own,true);
+                        const first=list.querySelector('.jp-review');
+                        if(first)first.before(card);else list.querySelector('article')?.prepend(card);
+                        list.dispatchEvent(new Event('jp-refresh-own'));
+                    }
+                }
                 const btn=panel.querySelector('.jp-opinion');
                 if(btn && status){
                     const label=/想看/.test(text(status))?'已想看':'已看过';
@@ -2317,18 +2332,18 @@
                 controller.abort();
                 const id=document.querySelector('.review-buttons [data-method="delete"]')?.href.match(/\/reviews\/(\d+)/)?.[1];
                 updateOwn(expected.body,deleted?'':id,expected.stars);
-                reloadOpinions(seq,expected);
+                reloadOpinions(seq,expected,modal);
             };
             node.addEventListener('ajax:success',success,{signal:controller.signal});
             const jq=typeof unsafeWindow!=='undefined' ? unsafeWindow.jQuery : window.jQuery;
             if(jq)jq(node).one('ajax:success',success);
             const observer=new MutationObserver(()=>{
-                if(!modal.classList.contains('is-active'))reloadOpinions(seq,expected);
+                if(!modal.classList.contains('is-active'))reloadOpinions(seq,expected,modal);
             });
             observer.observe(modal,{attributes:true,attributeFilter:['class']});
             controller.signal.addEventListener('abort',()=>{observer.disconnect();if(jq)jq(node).off('ajax:success',success);});
             for(const delay of [550,1800,4200])setTimeout(()=>{
-                if(!controller.signal.aborted && seq===revision)reloadOpinions(seq,expected);
+                if(!controller.signal.aborted && seq===revision)reloadOpinions(seq,expected,modal);
             },delay);
             setTimeout(()=>controller.abort(),12000);
         }
