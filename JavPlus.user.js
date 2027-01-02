@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build13)
+// @version      1.6.0(build14)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -112,7 +112,7 @@
 /* jshint -W097 */
 (function () {
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build13) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build14) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -2009,8 +2009,19 @@
                 else delete btn.dataset.jpTotal;
             }
             for(const r of rows)r.classList.toggle('jp-stats-merged',merged&&r===stats);
-            const edit=controls.find(el=>!el.closest('.review-buttons') &&
-                (el.classList.contains('jp-edit') || /^(訂正|订正)$/.test(text(el))));
+            // 原站也把影片订正放进 review-buttons。按名称区分短评修改，优先复用番号旁的入口。
+            const corrections=controls.filter(el=>el.classList.contains('jp-edit') ||
+                /^(訂正|订正)$/.test(text(el) || el.getAttribute('aria-label') || el.title));
+            const edit=code?.querySelector('.jp-edit') || corrections[0];
+            if(code && edit){
+                for(const other of corrections){
+                    if(other===edit || other.contains(edit) || edit.contains(other))continue;
+                    const block=other.closest('.panel-block');
+                    other.remove();
+                    if(block && block!==code && !text(block) && !block.querySelector('a,button,input,select'))
+                        block.classList.add('jp-meta-empty');
+                }
+            }
             if(edit){
                 if(!edit.classList.contains('jp-edit')){
                     edit.title='订正';edit.setAttribute('aria-label','订正');edit.classList.add('jp-edit');
