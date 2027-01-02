@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build51)
+// @version      1.6.0(build52)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,9 +113,27 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build51) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build52) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
+    if (jpDB) {
+        GM_addStyle(`.fancybox-bg{background:rgba(20,24,32,.35)!important;backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
+        .fancybox-container{animation:jp-still-fade .22s ease}
+        @keyframes jp-still-fade{from{opacity:0}to{opacity:1}}`);
+        let fbAcc=0,fbAt=0;
+        addEventListener('wheel',e=>{
+            const box=document.querySelector('.fancybox-container');
+            if(!box)return;
+            e.preventDefault();
+            const now=performance.now();
+            if(now-fbAt>300)fbAcc=0;
+            fbAt=now;fbAcc+=e.deltaY;
+            if(Math.abs(fbAcc)>=50){
+                box.querySelector(fbAcc>0?'.fancybox-button--arrow_right,.fancybox-arrow--right':'.fancybox-button--arrow_left,.fancybox-arrow--left')?.click();
+                fbAcc=0;
+            }
+        },{passive:false,capture:true});
+    }
     // 页面内自定义滚动条：顶部不超过黑色导航栏，隐藏原生滚动条。
     if (jpDB) {
         GM_addStyle(`html{scrollbar-width:none!important}html::-webkit-scrollbar{display:none!important}
@@ -1991,13 +2009,13 @@
             const all=[...photos.values()];
             if(!all.length)return;
             const dir=dialog.open?(i>index?1:i<index?-1:0):0;
-            index=(i+all.length)%all.length;
+            index=Math.max(0,Math.min(all.length-1,i));
             const {full,thumb}=all[index];
             large.alt='剧照 '+(index+1)+' / '+all.length;
             large.onerror=()=>{large.onerror=null;if(full!==thumb)large.src=thumb;};
             large.src=full;
             if(dir){large.classList.remove('jp-slide-next','jp-slide-prev');void large.offsetWidth;large.classList.add(dir>0?'jp-slide-next':'jp-slide-prev');}
-            back.hidden=forward.hidden=all.length<2;
+            back.hidden=all.length<2||index===0;forward.hidden=all.length<2||index===all.length-1;
             if(!dialog.open)dialog.showModal();
         }
         const closeDialog=()=>{if(dialog.classList.contains('jp-closing'))return;dialog.classList.add('jp-closing');setTimeout(()=>{dialog.classList.remove('jp-closing');dialog.close();},170);};
