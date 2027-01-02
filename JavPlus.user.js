@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build46)
+// @version      1.6.0(build47)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build46) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build47) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     // 页面内自定义滚动条：顶部不超过黑色导航栏，隐藏原生滚动条。
@@ -1240,7 +1240,7 @@
                 border-radius:${radius}px!important;overflow:visible!important
             }
             html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover,picture,.cover img,.video-cover img,.cover video,.video-cover video){
-                border-radius:${radius}px ${radius}px 0 0!important;overflow:visible!important
+                border-radius:${radius}px ${radius}px 0 0!important
             }
             html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover):not(img),
             html body :is(.movie-list,#waterfall) .item > a:has(>img:is(.cover,.video-cover)){
@@ -1360,7 +1360,7 @@
             html body :is(.movie-list,#waterfall) .item,
             html body :is(.movie-list,#waterfall) .item>a.box{border-radius:${radius}px!important}
             html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover,.cover img,.cover video,.video-cover img,.video-cover video){
-                border-radius:${radius}px ${radius}px 0 0!important;overflow:visible!important
+                border-radius:${radius}px ${radius}px 0 0!important
             }
             html body :is(.movie-list,#waterfall) .item :is(.tag,.tags .button){border-radius:5px!important}
             html body :is(.tabs.is-boxed,.jp-primary,.main-tabs-wrap .tabs,.jp-sort-host) ul{
