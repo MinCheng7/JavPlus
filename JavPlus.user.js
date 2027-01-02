@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build34)
+// @version      1.6.0(build35)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,9 +113,32 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build34) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build35) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
+    if(jpDB){
+        GM_addStyle(`
+            html body .modal.jp-identify,html body .jp-identify .modal-background{background:transparent!important;backdrop-filter:none!important}
+            html body .modal.jp-identify{position:fixed!important;inset:0!important;z-index:2147483646!important;align-items:center;justify-content:center}
+            html body .jp-identify :is(.modal-card,.modal-content){
+                background:#fff;border-radius:14px!important;width:min(400px,92vw)!important;box-shadow:0 10px 42px #17253640,0 0 0 1px #17253614;overflow:hidden
+            }
+            html body .jp-identify .modal-card-head{padding:14px 18px;background:#fafbfc}
+            html body .jp-identify .modal-card-title{font-size:16px;font-weight:500}
+            html body .jp-identify .modal-card-body{padding:20px;text-align:center}
+            html body .jp-identify .button{font-size:15px!important;border-radius:8px!important;padding:0 16px!important;height:38px!important}
+            html body .jp-identify .delete{border-radius:50%!important}
+        `);
+        const markImageDialog=modal=>{
+            if(modal?.matches('.modal:not(.jp-identify)') && /[图圖]片[识識][别別]|[识識][别別]演[员員]/.test(modal.textContent))
+                modal.classList.add('jp-identify');
+        };
+        document.addEventListener('click',e=>{
+            const id=e.target.closest?.('[data-target]')?.dataset.target;
+            if(id)markImageDialog(document.getElementById(id.replace(/^#/,'')));
+            queueMicrotask(()=>document.querySelectorAll('.modal.is-active').forEach(markImageDialog));
+        },true);
+    }
     if (jpDB) GM_addStyle(`
         #search-bar-container .search-panel .search-type,
         #search-bar-container .search-panel .control:has(select#search-type),
@@ -439,7 +462,6 @@
     if(jpDB){
         GM_addStyle(`
             html body .movie-list .item.jp-below-min{display:none!important}
-            html body .tabs.jp-sort-host .jp-sort-strip>a.sky-sort-btn+a.sky-sort-btn{border-left:1px solid var(--jp-line)!important}
             html body .tabs div:has(>#offusernum){display:flex!important;align-items:center;justify-content:center;gap:4px;border-radius:7px!important;padding-inline:8px!important;box-sizing:border-box;color:#30343b}
             html body .tabs div:has(>#offusernum):is(:hover,:focus-within,:has(>#jp-min-enabled:checked)){background:var(--jp-line,#ff9800)!important;color:${GM_getValue('theme_text_color','#111')}!important}
             html body .tabs #jp-min-enabled{order:-1;accent-color:#374151;cursor:pointer;margin:0;width:14px;height:14px}
@@ -1069,8 +1091,6 @@
                 border-radius:0!important;box-shadow:none!important;font:inherit!important;
                 white-space:nowrap!important;background:#fff;color:#111;
             }
-            body .tabs.jp-sort-host .jp-sort-strip>a.sky-sort-btn+a.sky-sort-btn,
-            body .tabs.jp-sort-host .jp-sort-strip .jp-rating-set>div{border-left:1px solid var(--jp-line)!important}
             body .tabs.jp-sort-host .jp-sort-strip .jp-rating-set>div:has(a[id]){padding:0!important}
             body .tabs.jp-sort-host .jp-sort-strip a[data-jp-rating]{
                 display:inline-flex!important;align-items:center;height:100%!important;margin:0!important;
@@ -1138,8 +1158,30 @@
             html body .movie-list .item :is(.cover,.video-cover,.cover picture,.video-cover picture,.cover img,.video-cover img){background-color:#c8d3df!important}
             html body .movie-list .item :is(.cover,.video-cover) img.jp-fill-wide,html body .movie-list .item img.jp-fill-wide{object-fit:cover!important;object-position:center!important}
         `);
+        injectEarly(`
+            html body :is(.movie-list,#waterfall) .item:hover,
+            html body :is(.movie-list,#waterfall) .item:hover :is(a.box,a:has(.cover,.video-cover),.cover,.video-cover,picture){
+                overflow:visible!important;clip-path:none!important
+            }
+            html body :is(.movie-list,#waterfall) .item:hover{z-index:5!important}
+            html body :is(.movie-list,#waterfall) .item:hover :is(.cover,.video-cover){position:relative;z-index:2}
+            html body :is(.jp-filter-bar,.toolbar:has(.buttons)){padding-bottom:12px!important}
+        `);
+        if(location.pathname.startsWith('/users/'))injectEarly(`
+            html body .menu,html body .section .tabs{background:white;padding:10px;border-radius:12px}
+            html body .menu-list a,html body .section :is(.button,.tabs a,select){border-radius:7px!important}
+            html body .menu-list a:hover{background:#eef1f5;color:#253349}
+            html body .section .tabs ul{border:0!important;gap:5px;flex-wrap:wrap}
+            html body .section .tabs li a{margin:0!important;border:0!important}
+            html body .section .buttons{gap:5px;flex-wrap:wrap}
+            html body .section .buttons .button{margin:0!important}
+            html body .menu-list a.is-active,html body .section .tabs li.is-active a{background:${accent}!important;color:${GM_getValue('theme_text_color','#111')}!important}
+            html body .movie-list .item>a{display:block;background:white;border-radius:10px}
+            html body .movie-list .item :is(.video-title,.score,.meta){padding-inline:9px;box-sizing:border-box}
+            html body .movie-list .item .video-title{margin-top:7px}
+        `);
         // 首页两种模式共用，动态插入的卡片也由 CSS 接管。
-        if(/^\/(?:search\/?)?$/.test(location.pathname))injectEarly(`
+        if(/^\/(?:search\/?|users\/.*)?$/.test(location.pathname))injectEarly(`
             html body :is(.jp-weekly,.movie-list.cols-5:not(.cols-4):not(#waterfall)) .item{
                 background:#fff!important;border-radius:10px!important
             }
@@ -1181,7 +1223,7 @@
             html body .tabs.jp-sort-host>.jp-sort-strip{gap:5px!important}
             html body .tabs.jp-sort-host>.jp-sort-strip>a.sky-sort-btn,
             html body .tabs.jp-sort-host>.jp-sort-strip .jp-rating-set>div{
-                border-radius:7px!important;border-left:1px solid var(--jp-line)!important
+                border-radius:7px!important
             }
             html body .tabs.jp-sort-host .jp-sort-strip a[data-jp-rating],
             html body :is(.toolbar,.toolbar-sort) .buttons .button,
@@ -2006,6 +2048,7 @@
             body .jp-meta .jp-opinion-group>.jp-save{grid-column:1!important;grid-row:1}
             body .jp-meta .jp-opinion-group>.jp-opinion{grid-column:2;grid-row:1}
             html body .sky-info-column .jp-opinion-group>.jp-source.jp-choice:not([hidden]):not(.is-hidden),body .jp-meta .jp-opinion-group>.jp-source,body .jp-meta .jp-action-row:has(.jp-opinion) .review-title{display:none!important}
+            body>.jp-editor{position:fixed!important;inset:0!important;z-index:2147483646!important}
             body .jp-editor,body .jp-editor .modal-background{background:transparent!important;backdrop-filter:none!important}
             body .jp-editor :is(.modal-card,.modal-content){width:min(490px,94vw)!important;max-height:88vh;border-radius:14px;background:white;box-shadow:0 8px 40px #18263d36;border:1px solid #ddd}
             body .jp-editor .modal-card-head{padding:14px 18px;background:#fafbfc}
@@ -2096,6 +2139,7 @@
                 if(!edit && !expected?.deleted)return;
                 const id=doc.querySelector('.review-buttons [data-method="delete"]')?.href.match(/\/reviews\/(\d+)/)?.[1];
                 updateOwn(saved,expected?.deleted?'':id,readStars(edit?.form)||expected?.stars);
+                syncReviewTotal(doc);
                 const btn=panel.querySelector('.jp-opinion');
                 if(btn && status){
                     const label=/想看/.test(text(status))?'已想看':'已看过';
@@ -2134,6 +2178,7 @@
             const modal=document.getElementById(source.dataset.target?.replace(/^#/,'') || '');
             if(!modal){source.click();return;}
             modal.classList.add('jp-editor');
+            if(modal.parentElement!==document.body)document.body.append(modal);
             source.click();
             const form=modal.querySelector('textarea')?.form || modal.querySelector('form');
             if(!form)return;
@@ -2630,6 +2675,19 @@
             if(pos){frag.append(node.data.slice(pos));node.replaceWith(frag)}
         }
     }
+    function syncReviewTotal(doc){
+        const find=root=>[...root.querySelectorAll('.tabs a,[data-tab="reviews"],.tabs li')]
+            .find(el=>/^短[評评]\s*[（(]\s*[\d,]+/.test(el.textContent.trim()));
+        const count=find(doc)?.textContent.match(/[\d,]+/)?.[0],tab=find(document);
+        if(!count || !tab)return;
+        const walker=document.createTreeWalker(tab,NodeFilter.SHOW_TEXT);
+        while(walker.nextNode()){
+            const node=walker.currentNode;
+            if(!/\d/.test(node.data))continue;
+            node.data=node.data.replace(/[\d,]+/,count);
+            break;
+        }
+    }
     // 本人短评可能在后续分页。自动定位与手动滚动共用请求和分页游标。
     function jpReviewPager(rev){
         if(rev.jpPager)return rev.jpPager;
@@ -2980,20 +3038,7 @@
                     preview.append(document.createTextNode(saved));
                 }
             }
-            const loaded=Math.max(panel.querySelectorAll('.jp-review').length,
-                panel.querySelectorAll('article > .review-item,article > .item,article > .media').length);
-            const tab=[...document.querySelectorAll('.tabs a,.tabs li,[data-tab="reviews"]')].find(n=>/^短[評评]\s*[（(]\s*\d+/.test(n.textContent.trim()));
-            if(tab && (loaded || panel.jpOwnText!==undefined)){
-                const walker=document.createTreeWalker(tab,NodeFilter.SHOW_TEXT);
-                while(walker.nextNode()){
-                    const node=walker.currentNode;
-                    if(!/\d+/.test(node.data))continue;
-                    const total=loaded+Number(!!panel.querySelector('.jp-own-preview'));
-                    const next=node.data.replace(/\d+/,n=>String(panel.querySelector('a.pagination-next')?Math.max(Number(n)+(authoritative && old!==undefined ? Number(!!ownText)-Number(!!old) : 0),loaded):total));
-                    if(next!==node.data)node.data=next;
-                    break;
-                }
-            }
+            // 分页加载和本人的预览卡片不改变站点短评总数。
             panel.querySelectorAll('.jp-like').forEach(syncLike);
         }
         new IntersectionObserver(entries=>{
@@ -8489,8 +8534,11 @@
         function position(){
             if(box.hidden)return;
             const r=bar.querySelector('.search-bar-wrap').getBoundingClientRect();
-            const width=Math.min(960,innerWidth-24),top=Math.max(8,r.bottom+9);
-            Object.assign(box.style,{top:top+'px',left:Math.max(12,Math.min(innerWidth-width-12,r.left+(r.width-width)/2))+'px',
+            const input=bar.querySelector('#video-search,input[name=q],input[type=search]')?.getBoundingClientRect();
+            const hot=bar.querySelector('.jp-hot-toggle')?.getBoundingClientRect();
+            const left=Math.max(0,input?.width?input.left:r.left);
+            const width=Math.min(innerWidth,hot?.width?hot.right:r.right)-left,top=Math.max(8,r.bottom+9);
+            Object.assign(box.style,{top:top+'px',left:left+'px',
                 width:width+'px',maxHeight:Math.max(100,innerHeight-top-14)+'px'});
             if(mode)fit?.();
         }
