@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         JavBus 每日活跃
 // @namespace    https://github.com/MinCheng7
-// @version      1.2.0
+// @version      1.2.0(build1)
 // @description  每天只运行一次：在后台标签页访问 JavBus 论坛（触发每日登录 +1 里程）并随机浏览 5 个帖子，完整记录运行过程、时间和结果。任意网页开着即可触发；依赖浏览器已有的登录状态，不保存账号密码。
 // @author       Sky
 // @icon         https://raw.githubusercontent.com/MinCheng7/JavPlus/main/icon.png
