@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build36)
+// @version      1.6.0(build37)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build36) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build37) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if(jpDB){
@@ -1156,14 +1156,38 @@
             markSimpleCategories();
         }
         const radius=Number(GM_getValue('jp_radius',10)),gap=Number(GM_getValue('jp_gap',8)),zoom=Number(GM_getValue('jp_zoom',104));
+        const photoSize=new ResizeObserver(entries=>{
+            for(const {target,contentRect} of entries){
+                if(target.parentElement)target.parentElement.style.setProperty('--jp-photo-height',contentRect.height+'px');
+            }
+        });
         const fitCover=img=>{
             if(!img.matches('.movie-list .item :is(img.cover,img.video-cover,.cover img,.video-cover img)') || !img.naturalHeight)return;
+            if(img.matches('a > img.cover,a > img.video-cover') && !img.parentElement.matches('.cover,.video-cover')){
+                photoSize.observe(img);
+            }
             img.classList.toggle('jp-fill-wide',img.naturalWidth/img.naturalHeight>1.48);
         };
         document.addEventListener('load',e=>{if(e.target instanceof HTMLImageElement)fitCover(e.target);},true);
         document.querySelectorAll('.movie-list .item img').forEach(fitCover);
         injectEarly(`
-            html body .movie-list .item :is(.cover,.video-cover,.cover picture,.video-cover picture,.cover img,.video-cover img){background-color:#c8d3df!important}
+            html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover):not(img){
+                background-color:#c8d3df!important;min-width:0;max-width:100%!important
+            }
+            html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover) picture{
+                display:block;width:100%!important;height:100%!important;transform:none!important;background:transparent!important
+            }
+            html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover) > img,
+            html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover) > picture > img,
+            html body :is(.movie-list,#waterfall) .item > a > img:is(.cover,.video-cover){
+                background:transparent!important;width:100%!important;max-width:100%!important;height:100%!important;
+                min-width:0!important;max-height:100%!important;object-position:center!important;transform-origin:center!important;
+                left:0!important;right:0!important;margin:0!important;box-sizing:border-box!important
+            }
+            html body :is(.movie-list,#waterfall) .item > a:has(>img:is(.cover,.video-cover)){
+                background-image:linear-gradient(#c8d3df,#c8d3df)!important;background-size:100% var(--jp-photo-height,0);background-repeat:no-repeat
+            }
+            html body :is(.movie-list,#waterfall) .item > a > img:is(.cover,.video-cover){height:auto!important;aspect-ratio:1.48!important}
             html body .movie-list .item :is(.cover,.video-cover) img.jp-fill-wide,html body .movie-list .item img.jp-fill-wide{object-fit:cover!important;object-position:center!important}
         `);
         injectEarly(`
@@ -1178,6 +1202,9 @@
             html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover) :is(.tag,.jp-update-stamp){font-size:12px!important;border-radius:5px!important;opacity:.95}
             @media(hover:hover) and (pointer:fine){
                 html body :is(.movie-list,#waterfall) .item:hover{z-index:5!important}
+                html body :is(.movie-list,#waterfall) .item,html body :is(.movie-list,#waterfall) .item>a.box{
+                    transform:none!important;scale:none!important
+                }
                 html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover):not(img){
                     transform:none!important;scale:none!important;position:relative
                 }
@@ -1200,11 +1227,19 @@
         `);
         if(location.pathname.startsWith('/users/'))injectEarly(`
             html body .section :is(.menu,aside:has(.menu-list)),html body .section .tabs{background:white!important;padding:10px!important;border-radius:12px!important;box-sizing:border-box}
-            html body .section .menu .menu-list{position:static!important;width:auto!important}
+            html body .section :is(.menu,aside):has(.menu-list){
+                height:auto!important;min-height:0!important;display:flow-root!important;box-shadow:none!important
+            }
+            html body .section :is(.menu,aside):has(.menu-list) :is(div,nav,section,ul,li,.menu-label,.menu-list,[style*="position"]){
+                position:static!important;inset:auto!important;transform:none!important;width:auto!important;
+                height:auto!important;max-height:none!important;float:none!important
+            }
             html body .section .movie-list .item > :is(a,.box) > :last-child:not(.cover,.video-cover){border-radius:0 0 ${radius}px ${radius}px!important}
             html body .section .movie-list .item > :is(a,.box) > .cover{border-radius:${radius}px ${radius}px 0 0!important}
             @media(min-width:769px){
-                html body .section .column:has(> .menu){align-self:stretch!important;overflow:visible!important}
+                html body .section .column:has(.menu-list):not(.menu){
+                    align-self:stretch!important;overflow:visible!important;position:relative!important;top:auto!important;height:auto!important
+                }
                 html body .section :is(.menu,aside:has(.menu-list)){
                     position:sticky!important;top:var(--jp-user-top,64px)!important;left:auto!important;
                     width:100%!important;max-height:calc(100dvh - var(--jp-user-top,64px) - 12px);
@@ -2025,6 +2060,10 @@
             html body.sky-javdb-detail #magnets :is(.buttons,.field,.level):not(.sky-magnet-grid *){margin-top:0!important;margin-bottom:8px!important}
             body.sky-javdb-detail .jp-detail-tabs{border:0!important;box-shadow:none!important}
             body.sky-javdb-detail :is(.sky-stills-wrap,.jp-related-box){border-radius:12px!important;overflow:hidden;background:white}
+            html:root:has(body.sky-javdb-detail){scrollbar-gutter:stable!important;margin-right:0!important;padding-right:0!important}
+            html:root body.sky-javdb-detail{padding-right:0!important;margin-right:0!important}
+            html:root body.sky-javdb-detail .sky-stills-wrap{overflow-anchor:none}
+            html:root body.sky-javdb-detail :is(.fancybox-margin,.compensate-for-scrollbar){margin-right:0!important}
             body.sky-javdb-detail .jp-still-grid>*{aspect-ratio:3/2;min-width:0;min-height:0;overflow:hidden;border-radius:7px;position:relative}
             body.sky-javdb-detail .jp-still-grid>*>a{display:block;height:100%!important}
             body.sky-javdb-detail .sky-related-grid img{border-radius:7px}
@@ -3635,8 +3674,15 @@
             #more{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .26s ease,opacity .22s}
             #more.open{grid-template-rows:1fr;opacity:1}
             #more>div{min-height:0;overflow:hidden}
-            .url{margin:10px 6px 5px;white-space:nowrap}
-            .url span{width:94px;flex:none}
+            #more .url,#more .toggleRow label{
+                display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,42%);align-items:center;
+                gap:12px;margin:10px 6px;padding:0;white-space:normal;line-height:1.4
+            }
+            #more .url span{width:auto;overflow-wrap:anywhere}
+            #more .url input{min-width:0;width:100%}
+            #more .toggleRow{display:block}
+            #more .toggleRow input{justify-self:start}
+            @media(max-width:360px){#more .url{grid-template-columns:1fr;gap:4px}}
 
             .save:hover{filter:brightness(.96)}
             @media(max-width:420px){form{padding-inline:12px}header{margin-inline:-12px}.row{gap:7px}.row b{width:68px}.dot{width:22px;height:22px}.pair,.fonts,.toggleRow{gap:8px}.pair label,.toggleRow label{padding:0;gap:4px}dialog{font-size:13px}}
