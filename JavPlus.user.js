@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build37)
+// @version      1.6.0(build38)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build37) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build38) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if(jpDB){
@@ -1198,6 +1198,10 @@
             html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover,picture,.cover img,.video-cover img,.cover video,.video-cover video){
                 border-radius:${radius}px ${radius}px 0 0!important;overflow:visible!important
             }
+            html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover):not(img),
+            html body :is(.movie-list,#waterfall) .item > a:has(>img:is(.cover,.video-cover)){
+                overflow:hidden!important
+            }
             html body :is(.movie-list,#waterfall) .item .jp-site-row{border-radius:0 0 ${radius}px ${radius}px}
             html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover) :is(.tag,.jp-update-stamp){font-size:12px!important;border-radius:5px!important;opacity:.95}
             @media(hover:hover) and (pointer:fine){
@@ -2060,10 +2064,11 @@
             html body.sky-javdb-detail #magnets :is(.buttons,.field,.level):not(.sky-magnet-grid *){margin-top:0!important;margin-bottom:8px!important}
             body.sky-javdb-detail .jp-detail-tabs{border:0!important;box-shadow:none!important}
             body.sky-javdb-detail :is(.sky-stills-wrap,.jp-related-box){border-radius:12px!important;overflow:hidden;background:white}
-            html:root:has(body.sky-javdb-detail){scrollbar-gutter:stable!important;margin-right:0!important;padding-right:0!important}
+            html:root:has(body.sky-javdb-detail){scrollbar-gutter:auto!important;margin-right:0!important;padding-right:0!important}
             html:root body.sky-javdb-detail{padding-right:0!important;margin-right:0!important}
             html:root body.sky-javdb-detail .sky-stills-wrap{overflow-anchor:none}
             html:root body.sky-javdb-detail :is(.fancybox-margin,.compensate-for-scrollbar){margin-right:0!important}
+            body.sky-javdb-detail :is(.fancybox-container,.fancybox-bg){right:0!important;width:100vw!important;max-width:100vw!important}
             body.sky-javdb-detail .jp-still-grid>*{aspect-ratio:3/2;min-width:0;min-height:0;overflow:hidden;border-radius:7px;position:relative}
             body.sky-javdb-detail .jp-still-grid>*>a{display:block;height:100%!important}
             body.sky-javdb-detail .sky-related-grid img{border-radius:7px}
