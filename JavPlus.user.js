@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build30)
+// @version      1.6.0(build31)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build30) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build31) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -5629,16 +5629,21 @@
                     const playTheme = sectionColor && GM_getValue('theme_enabled',1);
                     const themedHeaders = !skySimple && playTheme;
                     const headerBg = themedHeaders ? sectionColor : '#8a8a8a';
-                    const headerFg = themedHeaders ? GM_getValue('theme_text_color','#FFFFFF') : '#fff';
+                    function styleHeading(bar){
+                        bar.classList.add('jp-section-heading');
+                        bar.style.setProperty('--jp-stripe',headerBg);
+                        bar.style.setProperty('background','#fff','important');
+                        bar.style.setProperty('color','#303744','important');
+                    }
                     function themeRelatedHeading(section) {
-                        if (!themedHeaders) return;
+                        if (skySimple) return;
                         const title = [...section.querySelectorAll('.message-header,header,.panel-heading,h1,h2,h3,h4,div,span,p,a')].find(el =>
                             /^(TA[（(][們们][）)][還还]出演[過过]|你可能也喜[歡欢])$/i.test(el.textContent.replace(/\s/g,'')));
                         if (!title) return;
                         const bar = title.closest('.message-header,.panel-heading,header') || title;
-                        bar.style.setProperty('background',headerBg,'important');
+                        styleHeading(bar);
                         for (const el of [bar,...bar.querySelectorAll('*')]) {
-                            el.style.setProperty('color',headerFg,'important');
+                            el.style.setProperty('color','#303744','important');
                             if (el !== bar) el.style.setProperty('background-color','transparent','important');
                         }
                     }
@@ -5671,16 +5676,12 @@
                         let stillsAncestors = $stills.parentsUntil("body").toArray();
                         // 剧照区加标题和浅灰背景，样式同推荐栏
                         let $stillsWrap = $(`<div class="sky-stills-wrap"></div>`);
-                        $stillsWrap[0].style.setProperty("margin-bottom", "20px", "important");
+                        $stillsWrap[0].style.setProperty("margin-bottom", "12px", "important");
                         const locale = new URL(location.href).searchParams.get('locale') || document.documentElement.lang || '';
                         const traditional = /(?:hant|tw|hk|mo|cht)/i.test(locale) ||
                             (!/(?:hans|cn|sg|chs)/i.test(locale) && /顯示原標題|評分|磁鏈|發行日期|發行時間|影片資訊/.test($detail.text()));
                         let $stillsTitle = $('<div>').text(traditional ? '劇照' : '剧照');
-                        $stillsTitle[0].style.setProperty("background", headerBg, "important");
-                        $stillsTitle[0].style.setProperty("color", headerFg, "important");
-                        $stillsTitle[0].style.setProperty("font-weight", "bold", "important");
-                        $stillsTitle[0].style.setProperty("font-size", "18px", "important");
-                        $stillsTitle[0].style.setProperty("padding", "12px 16px", "important");
+                        styleHeading($stillsTitle[0]);
                         let $stillsBody = $(`<div></div>`);
                         $stillsBody[0].style.setProperty("background", "#fff", "important");
                         $stillsBody[0].style.setProperty("padding", "12px", "important");
@@ -5726,7 +5727,7 @@
                         sections.forEach($sec => {
                             $sec[0].style.removeProperty("width");
                             $sec[0].style.removeProperty("max-width");
-                            $sec[0].style.setProperty("margin-bottom", "20px", "important");
+                            $sec[0].style.setProperty("margin", "0 0 12px", "important");
                             $sideCol.append($sec);
                             themeRelatedHeading($sec[0]);
                             // 海报重建为五列网格，9张正好两行显示，海报更大
@@ -6006,7 +6007,79 @@
 
                                                     }
                     } else {
-                        ["reviews","lists"].forEach(idn => { let rev = document.getElementById(idn); if (!rev) return; let loading = false, sized = false; if (idn === "reviews") jpSetupReviews(rev); let loadMore = idn === "lists" ? jpSetupLists(rev) : jpReviewPager(rev); rev.addEventListener("scroll", loadMore); GM_addStyle(".video-detail > .columns:not([data-controller]):not(.sky-detail-columns):not(:has(img.video-cover)){height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}"); GM_addStyle(".sky-cover-column img.video-cover{max-height:calc(100vh - 400px)!important;}body.sky-javdb-detail section.section{padding-bottom:16px!important;}#magnets,#reviews,#lists{background:#f5f5f5!important;}#magnets .video-panel,#reviews .video-panel,#lists .video-panel{background:transparent!important;}"); let sizePanels = () => { let side3 = document.querySelector(".sky-side-col"); let tabs3 = document.querySelector(".tabs"); if (side3 && tabs3) { let hh3 = side3.getBoundingClientRect().bottom - 20 - tabs3.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id3 => { let p3 = document.getElementById(id3); if (p3 && hh3 > 100) { p3.style.setProperty("height", hh3 + "px", "important"); p3.style.setProperty("overflow-y", "auto", "important"); } }); } }; sizePanels(); requestAnimationFrame(sizePanels); let sizeN = 0; let sizeTimer = setInterval(() => { sizePanels(); if (++sizeN > 30) clearInterval(sizeTimer); }, 100); setInterval(() => { if (!rev.offsetParent) return; if (!sized) { let art = rev.querySelector("article"); let kids = art ? [...art.children].filter(e => e.getBoundingClientRect().height > 0) : []; if (kids.length > 1) { let side = document.querySelector(".sky-side-col"); let h = side ? side.getBoundingClientRect().bottom - rev.getBoundingClientRect().top : kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top; if (h > 100) { rev.style.setProperty("height", h + "px", "important"); rev.style.setProperty("overflow-y", "auto", "important"); sized = true; } } } loadMore(); let side2 = document.querySelector(".sky-side-col"); let tabs = document.querySelector(".tabs"); if (side2 && tabs) { let hh = side2.getBoundingClientRect().bottom - 20 - tabs.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id2 => { let p = document.getElementById(id2); if (p && hh > 100) { p.style.setProperty("height", hh + "px", "important"); p.style.setProperty("overflow-y", "auto", "important"); } }); } }, 1000); });
+                        document.body.classList.add('jp-normal-detail');
+                        GM_addStyle(".video-detail > .columns:not([data-controller]):not(.sky-detail-columns):not(:has(img.video-cover)){height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}"); GM_addStyle(".sky-cover-column img.video-cover{max-height:calc(100vh - 400px)!important;}body.sky-javdb-detail section.section{padding-bottom:16px!important;}#magnets,#reviews,#lists{background:#f5f5f5!important;}#magnets .video-panel,#reviews .video-panel,#lists .video-panel{background:transparent!important;}");
+                        GM_addStyle(`
+                            .jp-normal-detail .sky-side-col .jp-section-heading{display:flex!important;align-items:center;justify-content:flex-start!important;gap:8px;padding:12px 12px 2px!important;margin:0!important;font:600 16px/1.45 system-ui!important;border:none!important}
+                            .jp-normal-detail .jp-section-heading::before{content:"";flex:none;width:4px;height:17px;background:var(--jp-stripe);border-radius:4px}
+                            .jp-normal-detail .sky-related-grid>*{transition:transform .16s ease,box-shadow .16s ease;border-radius:7px}
+                            @media(hover:hover) and (prefers-reduced-motion:no-preference){
+                                .jp-normal-detail .sky-related-grid>:is(:hover,:focus-within){transform:translateY(-3px);box-shadow:0 5px 12px #1c29351a}
+                            }
+                            body.jp-normal-detail :is(#tabs-container,#magnets,#reviews,#lists){border-radius:12px!important;clip-path:inset(0 round 12px);box-sizing:border-box!important}
+                            body.jp-normal-detail :is(#magnets,#reviews,#lists){scrollbar-width:thin;scrollbar-color:#b5bdc7 transparent;overscroll-behavior-y:auto!important;overflow-x:hidden!important}
+                            body.jp-normal-detail .jp-cover-surface{border-radius:12px!important;clip-path:inset(0 round 12px)}
+                            body.jp-normal-detail .jp-detail-tabs{margin-top:12px!important}
+                            @media(min-width:1251px){body.jp-normal-detail .sky-side-col{width:calc(33% - 20px)!important}}
+                            body.jp-normal-detail .sky-detail-columns{margin-bottom:0!important}
+                            body.jp-normal-detail .jp-cover-surface:not(.sky-detail-columns){margin-bottom:0!important}
+                        `);
+                        for(const id of ['reviews','lists']){
+                            const pane=document.getElementById(id);
+                            if(!pane)continue;
+                            if(id==='reviews')jpSetupReviews(pane);
+                            const more=id==='lists'?jpSetupLists(pane):jpReviewPager(pane);
+                            pane.addEventListener('scroll',more,{passive:true});
+                            setInterval(()=>{if(pane.offsetParent)more();},1000);
+                        }
+                        const side=$sideCol[0],wide=matchMedia('(min-width:1251px)');
+                        let frame=0;
+                        function alignPanels(){
+                            frame=0;
+                            const row=$detail[0].querySelector('.sky-detail-columns');
+                            if(!row)return;
+                            const inner=row.getBoundingClientRect();
+                            let surface=row;
+                            for(let el=row.parentElement;el && !el.matches('.container,body,section.section');el=el.parentElement){
+                                if(el.contains(side)||el.querySelector('#tabs-container,h1'))break;
+                                const box=el.getBoundingClientRect();
+                                if(!box.height)continue;
+                                if(Math.abs(box.top-inner.top)>40 || Math.abs(box.bottom-inner.bottom)>40 || box.width>inner.width+120)break;
+                                surface=el;
+                                if(!el.classList.contains('jp-cover-surface'))el.classList.add('jp-cover-surface');
+                            }
+                            const top=surface.getBoundingClientRect().top+window.scrollY;
+                            if(wide.matches && side.style.top!==top+'px')side.style.top=top+'px';
+                            const cards=[...side.children].filter(el=>el.getClientRects().length && el.getBoundingClientRect().height>0);
+                            const last=cards.filter(el=>el.matches('.jp-related-box,.sky-stills-wrap') || el.querySelector('img')).at(-1) || cards.at(-1);
+                            const bottom=last?.getBoundingClientRect().bottom;
+                            for(const id of ['magnets','reviews','lists']){
+                                const pane=document.getElementById(id);
+                                if(!pane)continue;
+                                if(!wide.matches || !bottom){
+                                    pane.style.removeProperty('height');
+                                    pane.style.removeProperty('overflow-y');
+                                    continue;
+                                }
+                                if(!pane.getClientRects().length)continue;
+                                const height=bottom-pane.getBoundingClientRect().top;
+                                if(height<160){
+                                    pane.style.removeProperty('height');
+                                    pane.style.removeProperty('overflow-y');
+                                    continue;
+                                }
+                                if(pane.style.height!==height+'px')pane.style.setProperty('height',height+'px','important');
+                                pane.style.setProperty('overflow-y','auto','important');
+                            }
+                        }
+                        function schedulePanels(){if(!frame)frame=requestAnimationFrame(alignPanels);}
+                        const observer=new ResizeObserver(schedulePanels);
+                        for(const el of [side,$detail[0],document.querySelector('.jp-detail-tabs .tabs')])if(el)observer.observe(el);
+                        const changes=new MutationObserver(schedulePanels);
+                        for(const el of [side,document.getElementById('tabs-container')])if(el)changes.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
+                        window.addEventListener('resize',schedulePanels);
+                        document.fonts?.ready.then(schedulePanels);
+                        schedulePanels();
                         moveRelated();
                         [600, 1500, 3000].forEach(ms => setTimeout(moveRelated, ms));
                     }
@@ -6153,6 +6226,8 @@
                     let alignSideTop = () => {
                         let $cover = $detail.find("img.video-cover").first();
                         if (skySimple) return;
+                        const surface=$detail[0].closest('.jp-cover-surface') || $detail[0].querySelector('.jp-cover-surface');
+                        if(surface){$sideCol.css('top',surface.getBoundingClientRect().top+window.scrollY+'px');return;}
                         let top = $cover.length ? $cover.offset().top - 12 : $detail.offset().top;
                         $sideCol.css("top", top + "px");
                     };
