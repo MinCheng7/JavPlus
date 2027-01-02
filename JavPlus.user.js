@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build25)
+// @version      1.6.0(build26)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build25) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build26) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -5752,6 +5752,27 @@
                                 }
                                 return true;
                             }
+                            // 资料行外可能还有带水平内边距的白底容器。以包住整行的最外层卡片为准。
+                            function coverBounds(row){
+                                const inner=row.getBoundingClientRect();
+                                let card=row;
+                                for(let el=row.parentElement;el && el!==document.body && !el.matches('.container,section.section');el=el.parentElement){
+                                    if(el.contains(side) || el.querySelector('h1,.sky-side-col'))break;
+                                    const box=el.getBoundingClientRect();
+                                    if(!box.width || !box.height)continue;
+                                    if(Math.abs(box.top-inner.top)>36 || Math.abs(box.bottom-inner.bottom)>36 ||
+                                        box.width>inner.width+120)break;
+                                    if(box.left<=inner.left && box.right>=inner.right){
+                                        el.style.setProperty('border-radius','12px','important');
+                                        card=el;
+                                    }
+                                }
+                                if(card!==row){
+                                    card.style.setProperty('background-color','#fff','important');
+                                    card.style.setProperty('clip-path','inset(0 round 12px)','important');
+                                }
+                                return card.getBoundingClientRect();
+                            }
                             let pendingFit=0;
                             const fitSide=()=>{
                                 pendingFit=0;
@@ -5763,7 +5784,7 @@
                                     side.style.height='clamp(360px,70vh,800px)';
                                     return;
                                 }
-                                const rect=row.getBoundingClientRect();
+                                const rect=coverBounds(row);
                                 const fits=fitsScreen(row,rect);
                                 root.classList.toggle('jp-detail-fits',fits);
                                 fitGallery(fits?rect:null,side.getBoundingClientRect().right);
@@ -5776,6 +5797,8 @@
                             };
                             const sizeWatch=new ResizeObserver(scheduleFit);
                             sizeWatch.observe(detail);
+                            const shell=detail.closest('.jp-simple-main');
+                            if(shell && shell!==detail)sizeWatch.observe(shell);
                             sizeWatch.observe(document.body);
                             const cover=detail.querySelector('img.video-cover');
                             if(cover){
