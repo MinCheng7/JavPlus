@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build29)
+// @version      1.6.0(build30)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build29) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build30) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1814,13 +1814,30 @@
             #reviews .jp-preview-stars{display:flex;height:14px;margin:4px 0 8px;gap:1px}
             #reviews .jp-preview-stars i{width:14px;background:#999}
             body #jp-simple-stills>div>button{border-radius:8px!important}
+            html body.sky-javdb-detail :is(#tabs-container,#magnets,#reviews,#lists){border-radius:12px!important;border-top:0!important}
+            html body.sky-javdb-detail #magnets :is(.button,button,select,.select,.dropdown-trigger>a):not(.sky-magnet-grid *){border-radius:8px!important}
+            html body.sky-javdb-detail #magnets :is(.message-body,.video-panel):has(#magnets-content){padding-top:0!important;margin-top:0!important}
+            html body.sky-javdb-detail #magnets{padding-top:12px!important;box-sizing:border-box!important}
+            html body.sky-javdb-detail #magnets :is(.buttons,.field,.level):not(.sky-magnet-grid *){margin-top:0!important;margin-bottom:8px!important}
+            body.sky-javdb-detail .jp-detail-tabs{border:0!important;box-shadow:none!important}
+            body.sky-javdb-detail :is(.sky-stills-wrap,.jp-related-box){border-radius:12px!important;overflow:hidden;background:white}
+            body.sky-javdb-detail .jp-still-grid>*{aspect-ratio:3/2;min-width:0;min-height:0;overflow:hidden;border-radius:7px;position:relative}
+            body.sky-javdb-detail .jp-still-grid>*>a{display:block;height:100%!important}
+            body.sky-javdb-detail .sky-related-grid img{border-radius:7px}
+            body.sky-javdb-detail .sky-related-grid .video-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+            @media(min-width:1251px){
+                body.sky-javdb-detail .video-detail:not(.jp-simple-detail) .sky-detail-columns{padding:12px!important;gap:14px!important;box-sizing:border-box;margin-inline:0!important}
+                body.sky-javdb-detail .video-detail:not(.jp-simple-detail) .sky-info-column{flex:0 0 280px!important;max-width:280px!important;padding:0!important}
+                body.sky-javdb-detail .video-detail:not(.jp-simple-detail) .sky-cover-column{flex:1 1 0!important;padding:0!important;max-width:none!important}
+                body.sky-javdb-detail .video-detail:not(.jp-simple-detail) .jp-code .value{white-space:nowrap!important}
+            }
             #reviews.jp-seeking .jp-own-preview{visibility:hidden;min-height:90px}
-            body.sky-javdb-detail .sky-side-col :is(#tabs-container,#reviews,#lists,#magnets,.tabs,.tabs ul,.tabs li,.tabs li a){border:0!important;box-shadow:none!important}
-            body.sky-javdb-detail .sky-side-col :is(#reviews,#lists,#magnets,#tabs-container,#reviews .video-panel,#lists .video-panel){border-radius:0 0 12px 12px!important}
-            body.sky-javdb-detail .sky-side-col .tabs{margin-bottom:8px!important}
-            body.sky-javdb-detail .sky-side-col .tabs ul{gap:6px;padding:0!important}
-            body.sky-javdb-detail .sky-side-col .tabs li a{border-radius:8px!important;margin:0!important;padding:6px clamp(8px,1vw,15px)!important;white-space:nowrap}
-            body.sky-javdb-detail .sky-side-col .tabs li:not(.is-active) a:not(.is-active):hover{background:#edf0f4!important;color:#333!important}
+            body.sky-javdb-detail :is(.sky-side-col,[data-controller~="movie-tab"],.jp-detail-tabs) :is(#tabs-container,#reviews,#lists,#magnets,.tabs,.tabs ul,.tabs li,.tabs li a){border:0!important;box-shadow:none!important}
+            body.sky-javdb-detail :is(.sky-side-col,[data-controller~="movie-tab"],.jp-detail-tabs) :is(#reviews,#lists,#magnets,#tabs-container,#reviews .video-panel,#lists .video-panel){border-radius:12px!important}
+            body.sky-javdb-detail :is(.sky-side-col,[data-controller~="movie-tab"],.jp-detail-tabs) .tabs{margin-bottom:8px!important}
+            body.sky-javdb-detail :is(.sky-side-col,[data-controller~="movie-tab"],.jp-detail-tabs) .tabs ul{gap:6px;padding:0!important}
+            body.sky-javdb-detail :is(.sky-side-col,[data-controller~="movie-tab"],.jp-detail-tabs) .tabs li a{border-radius:8px!important;margin:0!important;padding:6px clamp(8px,1vw,15px)!important;white-space:nowrap}
+            body.sky-javdb-detail :is(.sky-side-col,[data-controller~="movie-tab"],.jp-detail-tabs) .tabs li:not(.is-active) a:not(.is-active):hover{background:#edf0f4!important;color:#333!important}
             #reviews .jp-own-preview{padding:12px;background:white;border:1px solid #e6e8eb;border-radius:10px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
             .sky-info-column .jp-meta,.sky-info-column.jp-meta{position:relative}
             .jp-meta .panel-block{min-width:0;padding:8px 10px!important;line-height:1.5}
@@ -1910,7 +1927,6 @@
             html body .jp-meta .jp-score .value{display:inline-flex!important;align-items:center;gap:0!important;text-indent:0!important;padding-inline:6px!important}
             html body .jp-meta .jp-score .value :is(.jp-score-number,span:has(.jp-score-number)){margin:0!important;padding:0!important;text-indent:0!important}
             html body .sky-info-column .jp-meta .panel-block.jp-action-row:has(.jp-opinion-group){padding-top:12px!important}
-            body.sky-javdb-detail .sky-side-col :is(#tabs-container,#magnets,#magnets .video-panel){border-top-left-radius:0!important;border-top-right-radius:0!important}
             body #modal-save-list,body #modal-save-list .modal-background{background:transparent!important;backdrop-filter:none!important}
             #modal-save-list :is(.modal-card,.modal-content){width:min(400px,94vw)!important;max-height:85vh;border:1px solid #dfe4ea;border-radius:14px!important;overflow:hidden;box-shadow:0 12px 44px #18294333;background:white}
             #modal-save-list :is(.modal-card-head,.modal-card-foot){padding:14px 18px;background:#f8fafc;gap:10px;flex-wrap:wrap}
@@ -5629,8 +5645,14 @@
 
                     let $sideCol = $(`<aside class="sky-side-col"></aside>`);
                     document.body.appendChild($sideCol[0]);
+                    if(!skySimple){
+                        const tabs=document.getElementById('tabs-container');
+                        const host=tabs?.closest('[data-controller~="movie-tab"]') || tabs?.parentElement;
+                        if(host?.querySelector('.tabs'))host.classList.add('jp-detail-tabs');
+                    }
                     if (skySimple && $stills.length) { $stills.hide(); }
                     if (!skySimple && $stills.length) {
+                        $stills.addClass('jp-still-grid');
                         $stills[0].style.setProperty("display", "grid", "important");
                         $stills[0].style.setProperty("grid-template-columns", "1fr 1fr 1fr 1fr", "important");
                         $stills[0].style.setProperty("gap", "8px", "important");
@@ -5641,7 +5663,8 @@
                         });
                         $stills.find("img").each((i, img) => {
                             img.style.setProperty("width", "100%", "important");
-                            img.style.setProperty("height", "auto", "important");
+                            img.style.setProperty("height", "100%", "important");
+                            img.style.setProperty("object-fit", "cover", "important");
                             img.style.setProperty("display", "block", "important");
                         });
                         // 记下剧照原位置的祖先链，移走后隐藏留下的背景空壳
@@ -5733,7 +5756,7 @@
                                 $grid[0].style.setProperty("align-items", "start", "important");
                                 $grid[0].style.setProperty("padding", "10px", "important");
                                 $grid[0].style.setProperty("background", "#fff", "important");
-                                $sec.append($grid);
+                                $sec.addClass('jp-related-box').append($grid);
                                 $sec.children().each((i, el) => {
                                     if (el !== $grid[0] && i > 0) $(el).hide();
                                 });
