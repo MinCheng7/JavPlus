@@ -8,6 +8,8 @@
 - 测试版的 `@updateURL` 和 `@downloadURL` 均指向 https://raw.githubusercontent.com/MinCheng7/JavPlus/dev/JavPlus.user.js 。保留原有 `@name` 与 `@namespace`，避免改变脚本身份。
 - 测试完成后提交到 `dev`，回复中提供版本号、变更摘要、测试结果及[测试安装链接](https://raw.githubusercontent.com/MinCheng7/JavPlus/dev/JavPlus.user.js)。
 
+- 每次更新 Jav Plus 开发构建时，同步在 `CHANGELOG.md` 的开发版章节按 build 倒序记录本次修改。
+
 ## 修改与验证
 
 - 以本次需求为限，保留既有功能，避免无关重构。JavDB 和 JavBus 的选择器与样式分别限定作用范围。
