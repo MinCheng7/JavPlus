@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0
+// @version      1.6.0(build11)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
 // @icon         https://raw.githubusercontent.com/MinCheng7/JavPlus/main/icon.png
-// @updateURL    https://raw.githubusercontent.com/MinCheng7/JavPlus/main/JavPlus.user.js
-// @downloadURL  https://raw.githubusercontent.com/MinCheng7/JavPlus/main/JavPlus.user.js
+// @updateURL    https://raw.githubusercontent.com/MinCheng7/JavPlus/dev/JavPlus.user.js
+// @downloadURL  https://raw.githubusercontent.com/MinCheng7/JavPlus/dev/JavPlus.user.js
 //
 // 原作者信息（保留）：本脚本基于 Hobby 的「JAV老司机」修改，原项目 https://github.com/hobbyfang/javOldDriver ，
 // Sleazy Fork 发布页 https://sleazyfork.org/zh-CN/scripts/25781 ，原作者主页 https://sleazyfork.org/zh-CN/users/25794 ，协议 GPL-3.0。
@@ -112,7 +112,7 @@
 /* jshint -W097 */
 (function () {
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build11) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1616,12 +1616,18 @@
         });
         ready.observe(document,{childList:true,subtree:true});
     } else boot();
+    // 按发起检索的页面决定目标。条件表单在 iframe 内，需跳转外层页面。
+    function jpSearchTarget(inFrame=false) {
+        if (!/^\/(?:search|search_advanced|advanced_search)\/?$/i.test(location.pathname)) return '_blank';
+        return inFrame ? '_top' : '_self';
+    }
     function searchByType(keyword,kind='sky-all') {
         const url=inheritJavDBLocale(new URL('/search',location.origin));
         url.searchParams.set('q',keyword.trim());
         url.searchParams.set('f',kind==='sky-all'?'all':kind);
         if (kind==='all') url.searchParams.set('jp_view','movies');
-        window.open(url.href,'_blank','noopener');
+        if (jpSearchTarget()==='_self') location.assign(url.href);
+        else window.open(url.href,'_blank','noopener');
     }
     function initSearchFilter() {
         const bar=document.getElementById('search-bar-container');
@@ -1651,6 +1657,146 @@
     // 两种详情页共用。保留原站操作节点、事件和评分。
     // 只隐藏操作按钮，保留链接节点供原站复制和 115 离线读取。
     // 仅调整 JavDB 影片资料面板。保留原控件、链接及其事件。
+    function jpSimpleGallery(original){
+        const strip=document.createElement('section');
+        strip.id='jp-simple-stills';
+        strip.hidden=true;
+        strip.setAttribute('aria-label','剧照');
+        strip.innerHTML='<button type="button" aria-label="向左滚动剧照">‹</button><div tabindex="0"></div><button type="button" aria-label="向右滚动剧照">›</button>';
+        const [prev,track,next]=strip.children;
+        const dialog=document.createElement('dialog');
+        dialog.id='jp-still-view';
+        dialog.setAttribute('aria-label','剧照预览');
+        dialog.innerHTML='<img alt="剧照"><button type="button" aria-label="关闭">×</button><button type="button" aria-label="上一张">‹</button><button type="button" aria-label="下一张">›</button>';
+        const [large,close,back,forward]=dialog.children;
+        document.body.append(strip,dialog);
+        GM_addStyle(`
+            #jp-simple-stills[hidden],#jp-simple-stills button[hidden],#jp-still-view:not([open]){display:none!important}
+            #jp-simple-stills{position:fixed;z-index:4;background:white;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:8px 12px;overflow:hidden}
+            #jp-simple-stills>div{display:flex;gap:8px;flex:1;min-width:0;height:100%;overflow:auto hidden;scrollbar-width:none;scroll-snap-type:none;scroll-behavior:auto!important}
+            #jp-simple-stills button,#jp-still-view button{border:none;border-radius:6px;cursor:pointer;padding:0;background:#eee;color:#333;font:26px/1 sans-serif;flex:none;width:30px;height:42px}
+            #jp-simple-stills>div>button{width:auto;aspect-ratio:16/9;height:100%;scroll-snap-align:start;overflow:hidden}
+            #jp-simple-stills img{display:block;width:100%;height:100%;object-fit:cover}
+            #jp-simple-stills button:hover{filter:brightness(.9)}
+            #jp-simple-stills button:focus-visible{outline:3px solid #3284dc;outline-offset:-3px}
+            #jp-still-view[open]{position:fixed;inset:0;margin:auto;padding:0;border:0;background:transparent;width:100vw;height:100vh;max-width:none;max-height:none;display:grid;place-items:center}
+            #jp-still-view::backdrop{background:#000d}
+            #jp-still-view img{max-width:92vw;max-height:94vh;object-fit:contain}
+            #jp-still-view button{position:absolute;top:calc(50% - 21px);background:#222c;color:white;width:42px}
+            #jp-still-view button:nth-child(2){top:14px;right:14px}
+            #jp-still-view button:nth-child(3){left:14px}
+            #jp-still-view button:last-child{right:14px}
+        `);
+        const photos=new Map();
+        let index=0,space=false;
+        function show(i){
+            const all=[...photos.values()];
+            if(!all.length)return;
+            index=(i+all.length)%all.length;
+            const {full,thumb}=all[index];
+            large.alt='剧照 '+(index+1)+' / '+all.length;
+            large.onerror=()=>{large.onerror=null;if(full!==thumb)large.src=thumb;};
+            large.src=full;
+            back.hidden=forward.hidden=all.length<2;
+            if(!dialog.open)dialog.showModal();
+        }
+        close.onclick=()=>dialog.close();
+        dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
+        back.onclick=()=>show(index-1);
+        forward.onclick=()=>show(index+1);
+        dialog.onkeydown=e=>{
+            if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+                e.preventDefault();show(index+(e.key==='ArrowLeft'?-1:1));
+            }
+        };
+        // 滚轮和箭头共享目标位置，按帧间隔缓动，反向时丢弃尚未走完的距离。
+        const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+        let frame=0,target=0,last=0,x=0;
+        function stopScroll(){
+            cancelAnimationFrame(frame);
+            frame=0;
+        }
+        function glide(now){
+            const dt=Math.min(50,Math.max(1,now-last));
+            last=now;
+            x+=(target-x)*(1-Math.exp(-dt/68));
+            if(Math.abs(target-x)<.5 || reduced.matches){
+                track.scrollLeft=target;
+                frame=0;
+                return;
+            }
+            track.scrollLeft=x;
+            frame=requestAnimationFrame(glide);
+        }
+        function scrollByPixels(delta){
+            const max=track.scrollWidth-track.clientWidth;
+            if(max<=1 || !delta)return false;
+            if(!frame)x=target=track.scrollLeft;
+            if((target-x)*delta<0)target=x;
+            target=Math.max(0,Math.min(max,target+delta));
+            if(reduced.matches){stopScroll();track.scrollLeft=target;}
+            else if(!frame){last=performance.now();frame=requestAnimationFrame(glide);}
+            return true;
+        }
+        prev.onclick=()=>scrollByPixels(-track.clientWidth*.85);
+        next.onclick=()=>scrollByPixels(track.clientWidth*.85);
+        track.addEventListener('pointerdown',stopScroll,{passive:true});
+        track.addEventListener('keydown',stopScroll);
+        strip.addEventListener('wheel',e=>{
+            if(e.ctrlKey||e.metaKey)return;
+            if(e.shiftKey||!e.deltaY||Math.abs(e.deltaX)>=Math.abs(e.deltaY)){
+                stopScroll();
+                return;
+            }
+            const unit=e.deltaMode===1?32:e.deltaMode===2?track.clientWidth:1;
+            if(scrollByPixels(e.deltaY*unit))e.preventDefault();
+        },{passive:false});
+        function url(value){
+            if(!value||value.startsWith('#'))return '';
+            try{const u=new URL(value,location.href);return /^https?:$/.test(u.protocol)?u.href:'';}catch{return '';}
+        }
+        function populate(){
+            if(!space)return;
+            const source=original||document.querySelector('.tile-images,.preview-images,.sample-images');
+            if(!source)return;
+            for(const img of source.querySelectorAll('img')){
+                const a=img.closest('a[href]');
+                if(a?.matches('[href*="trailer"],[href*="preview_video"],[href$=".mp4"]'))continue;
+                const thumb=url(img.dataset.src)||url(img.dataset.original)||url(img.dataset.jpStillSrc)||url(img.getAttribute('src'));
+                if(!thumb||photos.has(thumb))continue;
+                const full=url(a?.getAttribute('href'))||thumb;
+                const btn=document.createElement('button'),pic=new Image();
+                btn.type='button';
+                pic.alt='剧照 '+(photos.size+1);
+                pic.loading='lazy';pic.decoding='async';
+                btn.onclick=()=>show([...photos.keys()].indexOf(thumb));
+                pic.onerror=()=>{
+                    if(full!==thumb && pic.src!==full){pic.src=full;return;}
+                    photos.delete(thumb);btn.remove();strip.hidden=!photos.size;arrows();
+                };
+                photos.set(thumb,{thumb,full});
+                btn.append(pic);track.append(btn);pic.src=thumb;
+            }
+            strip.hidden=!photos.size;
+            arrows();
+        }
+        function arrows(){
+            prev.hidden=next.hidden=true;
+            const overflow=track.scrollWidth>track.clientWidth+1;
+            prev.hidden=next.hidden=!overflow;
+        }
+        if(original)new MutationObserver(populate).observe(original,{subtree:true,childList:true,attributes:true,attributeFilter:['src','data-src','data-original','data-jp-still-src']});
+        return (rect,right)=>{
+            const available=rect?Math.floor(document.documentElement.clientHeight-rect.bottom-window.scrollY-28):0;
+            space=available>=96;
+            if(!space){stopScroll();strip.hidden=true;return;}
+            strip.style.left=rect.left+'px';
+            strip.style.width=(right-rect.left)+'px';
+            strip.style.top=(rect.bottom+window.scrollY+12)+'px';
+            strip.style.height=Math.min(available,196)+'px';
+            populate();
+        };
+    }
     function jpInfoLayout(col){
         const panel=col.querySelector('.video-meta-panel') || col.querySelector('.panel') || col;
         if(panel.classList.contains('jp-meta')) return;
@@ -1659,8 +1805,20 @@
             .sky-info-column .jp-meta,.sky-info-column.jp-meta{position:relative}
             .jp-meta .panel-block{min-width:0;padding:8px 10px!important;line-height:1.5}
             .jp-meta .jp-code{position:relative!important;padding-right:36px!important;font-weight:600}
+            body .jp-meta .jp-code:has(.jp-code-tools){padding-right:6px!important}
+            body .jp-meta .jp-code .jp-code-tools{
+                display:inline-flex!important;vertical-align:middle;align-items:center;gap:3px;
+                flex:0 0 auto;margin-inline-start:6px;white-space:nowrap
+            }
+            body .jp-meta .jp-code .jp-code-tools>:is(.jp-edit,.jp-code-copy){
+                display:inline-flex!important;align-items:center!important;justify-content:center!important;
+                position:relative!important;inset:auto!important;transform:none!important;box-sizing:border-box!important;
+                width:26px!important;height:26px!important;min-width:0!important;padding:0!important;margin:0!important;
+                border:none!important;border-radius:5px!important;color:#697380!important;cursor:pointer
+            }
+            body .jp-meta .jp-code .jp-code-tools>:is(.jp-edit,.jp-code-copy):hover{background:#edf0f3!important}
             .jp-meta .jp-code .value,.jp-meta .jp-code a{font-weight:600!important}
-            body .jp-meta .jp-code>.jp-edit{top:50%!important;transform:translateY(-50%)!important}
+            body .jp-meta .jp-code>.jp-edit{inset:50% 6px auto auto!important;transform:translateY(-50%)!important}
             body .jp-meta .jp-when{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
                 gap:4px!important;white-space:nowrap;font:inherit;font-size:12px!important;font-variant-numeric:tabular-nums;color:#626971}
             body .jp-meta .jp-when>*{width:auto!important;min-width:0!important;flex:none!important;margin:0!important;
@@ -1678,11 +1836,36 @@
                 font-size:13px!important;line-height:1.55;border-radius:5px;background:#f1f3f6!important;
                 white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-decoration:none!important}
             .jp-meta .jp-tags a:hover{background:#e3e8ef!important}
-            .jp-meta .jp-actions{display:flex!important;flex-wrap:wrap!important;gap:6px!important;width:100%;box-sizing:border-box}
+            .jp-meta{--jp-action-color:${GM_getValue('theme_enabled',1)&&GM_getValue('search_theme_color','')||'#3273dc'}}
+            .jp-meta .jp-actions{display:flex!important;flex-wrap:wrap!important;gap:6px!important;width:100%!important;box-sizing:border-box}
             .jp-meta .jp-actions>.jp-act{flex:1 1 calc(50% - 3px)!important;min-width:0;margin:0!important;box-sizing:border-box}
-            .jp-meta .jp-actions>.jp-store{flex-basis:100%!important}
-            .jp-meta .jp-act:is(a,button,.button),.jp-meta .jp-act .button{display:flex!important;align-items:center;justify-content:center;
-                padding:0 5px!important;height:30px!important;width:100%;border-radius:5px!important;font-size:13px!important;margin:0!important}
+            .jp-meta .jp-actions>.jp-act.jp-store{flex-basis:100%!important}
+            .jp-meta .jp-wide-action{width:100%!important;box-sizing:border-box!important}
+            body .sky-info-column .jp-choice:is(a,button,.button,[role=button]):not([hidden]):not(.is-hidden){
+                display:flex!important;align-items:center;justify-content:center;gap:4px;
+                box-sizing:border-box!important;height:32px!important;width:100%!important;min-width:0!important;
+                padding:0 3px!important;border:0!important;border-radius:6px!important;margin:0!important;
+                background:#f1f3f5!important;color:#374151!important;box-shadow:none!important;
+                font:500 13px/1.2 system-ui,sans-serif!important;white-space:nowrap;
+                transition:filter .15s
+            }
+            body .sky-info-column .jp-choice.jp-choice:is(.jp-request,.jp-picked,.is-active,.is-selected,.is-primary,.is-success,.active,[aria-pressed=true]):not([hidden]):not(.is-hidden){
+                background:color-mix(in srgb,var(--jp-action-color) 15%,white)!important;
+                color:color-mix(in srgb,var(--jp-action-color) 56%,#111)!important
+            }
+            .jp-meta .jp-choice:hover{filter:brightness(.95)}
+            .jp-meta .jp-choice:focus-visible{outline:2px solid var(--jp-action-color);outline-offset:1px}
+            body .jp-meta .jp-choice :is(.icon,i,svg){margin:0!important}
+            body .jp-meta .jp-choice:is(.jp-want,.jp-seen) :is(.icon,i,svg){display:none!important}
+            body .jp-meta .jp-choice:is(.jp-want,.jp-seen)::before{font:600 16px/1 system-ui;flex:none}
+            .jp-meta .jp-choice.jp-want::before{content:"♡"}
+            .jp-meta .jp-choice.jp-want:is(.jp-picked,.active,.is-active,.is-selected,[aria-pressed=true])::before{content:"♥"}
+            .jp-meta .jp-choice.jp-seen::before{content:"✓"}
+            body .jp-meta .jp-choice[data-jp-total]:not(.is-loading)::after{
+                content:attr(data-jp-total);font:400 11px/1 system-ui;color:#687280;font-variant-numeric:tabular-nums;
+            }
+            .jp-meta .jp-request :is(.tag,.badge,.count){background:transparent!important;color:inherit!important;font-size:12px!important;padding:0 2px!important}
+            .jp-meta .jp-stats-merged{display:none!important}
             body .jp-meta .jp-edit{position:absolute!important;right:6px;top:6px;display:grid!important;place-items:center;
                 width:26px!important;height:26px!important;padding:0!important;margin:0!important;background:transparent!important;
                 color:#697380!important;border:none!important;font-size:0!important;box-shadow:none!important;z-index:2}
@@ -1697,7 +1880,9 @@
         const mark=()=>{
             const rows=[...panel.querySelectorAll('.panel-block')];
             const row=re=>rows.find(el=>re.test(text(el.querySelector('strong')) || text(el)));
-            row(/^(番[号號]|識別碼|识别码)/)?.classList.add('jp-code');
+            const code=row(/^(番[号號]|識別碼|识别码|品番|ID[:：])/i)
+                || panel.querySelector('.panel-block .copy-to-clipboard')?.closest('.panel-block');
+            code?.classList.add('jp-code');
             const date=row(/^(日期|發行日期|发行日期)/),duration=row(/^(時長|时长|片長|片长)/);
             if(date && duration && date!==duration && !date.querySelector('.jp-length')){
                 const m=text(duration).match(/(\d+)(?:分鐘|分钟|分)/);
@@ -1739,28 +1924,70 @@
             }
             const controls=[...panel.querySelectorAll('a,button,.button,[role=button]')];
             const find=re=>controls.find(el=>re.test(text(el)));
-            const want=find(/^(想看|已想看)$/),seen=find(/^(看过|看過|已看过|已看過)$/),save=find(/^(存入清[單单]|加入清[單单]|已存入清[單单])$/);
+            const want=find(/^(?:已|取消)?想看$/),seen=find(/^(?:已|取消)?看[过過]$/);
+            const save=find(/^(?:已)?(?:存入|加入)清[單单]$/);
+            const request=find(/^(?:已|取消)?想看破解(?:版)?(?:[（(]?[\d,，]+[）)]?)?$/);
+            for(const [el,kind] of [[want,'want'],[seen,'seen'],[save,'save'],[request,'request']]){
+                if(!el)continue;
+                el.classList.add('jp-choice','jp-'+kind);
+                el.classList.toggle('jp-picked',/^(已|取消)/.test(text(el)));
+                if(el===save||el===request){
+                    const block=el.closest('.panel-block');
+                    for(let p=el.parentElement;p&&p!==panel&&p!==block;p=p.parentElement){
+                        if(p.contains(want)||p.contains(seen))break;
+                        p.classList.add('jp-wide-action');
+                    }
+                }
+            }
             if(want && seen){
                 let group=want.parentElement;
                 while(group && group!==panel && !group.contains(seen)) group=group.parentElement;
                 if(group && group!==panel && !group.querySelector('.panel-block')){
                     group.classList.add('jp-actions');
-                    for(const el of [want,seen,save]){
+                    for(const el of [want,seen,save,request]){
                         if(!el || !group.contains(el)) continue;
                         let item=el;
-                        while(item.parentElement!==group) item=item.parentElement;
+                        while(item.parentElement!==group)item=item.parentElement;
                         item.classList.add('jp-act');
-                        if(el===save)item.classList.add('jp-store');
+                        if(el===save||el===request)item.classList.add('jp-store');
                     }
                 }
             }
-            const edit=find(/^(訂正|订正)$/);
-            if(edit && !edit.classList.contains('jp-edit')){
-                const old=edit.closest('.panel-block');
-                edit.title='订正';edit.setAttribute('aria-label','订正');edit.classList.add('jp-edit');
-                if(old && old!==edit && /^(下[载載])?[订訂]正(下[载載])?$/.test(text(old))){
-                    (panel.querySelector('.jp-code') || panel).append(edit);
-                    old.classList.add('jp-meta-empty');
+            // 人数用伪元素渲染，保留原站文本和事件，原统计更新后自动同步。
+            const stats=rows.find(r=>r.classList.contains('jp-stats')&&!r.contains(want)&&!r.contains(seen));
+            const statText=text(stats).replace(/(\d)[,，](?=\d{3})/g,'$1');
+            const totals=[statText.match(/(\d+)人想看/)?.[1],statText.match(/(\d+)人看[过過]/)?.[1]];
+            const merged=!!(want&&seen&&stats&&totals.every(Boolean));
+            for(const [i,btn] of [want,seen].entries()){
+                if(!btn)continue;
+                if(merged)btn.dataset.jpTotal=Number(totals[i]).toLocaleString('en-US');
+                else delete btn.dataset.jpTotal;
+            }
+            for(const r of rows)r.classList.toggle('jp-stats-merged',merged&&r===stats);
+            const edit=panel.querySelector('.jp-edit') || find(/^(訂正|订正)$/);
+            if(edit){
+                if(!edit.classList.contains('jp-edit')){
+                    edit.title='订正';edit.setAttribute('aria-label','订正');edit.classList.add('jp-edit');
+                }
+                // 原操作行可能还包含其他按钮。只移动订正，保留同排其他操作。
+                if(code && !edit.contains(code)){
+                    const old=edit.closest('.panel-block');
+                    const copy=code.querySelector('.copy-to-clipboard,[data-clipboard-text],[title="复制番号"],[title="複製番號"]');
+                    if(copy && !copy.contains(edit)){
+                        let tools=copy.closest('.jp-code-tools');
+                        if(!tools){
+                            tools=document.createElement('span');
+                            tools.className='jp-code-tools';
+                            copy.classList.add('jp-code-copy');
+                            copy.before(tools);
+                            tools.append(copy);
+                        }
+                        if(edit.parentElement!==tools)tools.append(edit);
+                    }else if(edit.parentElement!==code)code.append(edit);
+                    if(old && old!==code && old!==edit && /^(下[载載])?$/.test(text(old))
+                       && !old.querySelector('a:not(.jp-info-download),button:not(.jp-info-download),input,select')){
+                        old.classList.add('jp-meta-empty');
+                    }
                 }
             }
         };
@@ -1792,11 +2019,20 @@
                 feedback.delete(btn);
             },2000);
         }
+        function compactReviewCopy(btn){
+            if(!btn.closest('#reviews') || btn.dataset.jpCompactCopy==='56')return;
+            for(const prop of ['width','min-width','max-width']){
+                btn.style.setProperty(prop,'56px','important');
+            }
+            btn.style.setProperty('flex','none','important');
+            btn.dataset.jpCompactCopy='56';
+        }
         function prepareControls(root){
             jpHideDownloads(root);
             for(const btn of root.querySelectorAll('a,button,.button,[role=button]')){
                 if(!/^(复制|複製|copy)$/i.test(btn.textContent.trim())) continue;
                 btn.classList.add('jp-copy-inline');
+                compactReviewCopy(btn);
                 btn.removeAttribute('data-tooltip');
                 btn.removeAttribute('title');
             }
@@ -1830,7 +2066,23 @@
             body :is(#reviews,#magnets,#magnets-content) :is(.jp-copy-inline,.jp-mag-copy)::before{
                 content:none!important;display:none!important
             }
-            body #reviews .jp-copy-inline{white-space:nowrap!important;min-width:4em;text-align:center}
+            body #reviews{--jp-mag:${GM_getValue('theme_enabled',1) && GM_getValue('search_theme_color','') || '#3273dc'}}
+            html body #reviews :is(a,button,.button,[role=button]).jp-copy-inline{
+                display:inline-flex!important;align-items:center;justify-content:center;vertical-align:middle;
+                width:56px!important;min-width:56px!important;max-width:56px!important;flex:none!important;margin:0 0 0 6px!important;padding:0!important;
+                white-space:nowrap!important;line-height:1!important;letter-spacing:0;
+                font-family:inherit!important;font-size:12px!important
+            }
+            html body #reviews :is(a,button,.button,[role=button]).jp-copy-inline,
+            body #magnets .jp-mag-actions>.jp-mag-copy.jp-copy-inline{
+                box-sizing:border-box!important;height:29px!important;min-height:0!important;
+                border:0!important;border-radius:5px!important;box-shadow:none!important;
+                font-weight:600!important;text-decoration:none!important;cursor:pointer;
+                background:color-mix(in srgb,var(--jp-mag) 15%,white)!important;
+                color:color-mix(in srgb,var(--jp-mag) 58%,#111)!important
+            }
+            body #reviews .jp-copy-inline>*,body #magnets .jp-mag-actions>.jp-mag-copy>*{color:inherit!important}
+            body #reviews .jp-copy-inline:hover,body #magnets .jp-mag-actions>.jp-mag-copy:hover{filter:brightness(.95)}
             body :is(.sky-info-column,.video-meta-panel) :is(a,button).jp-info-download{display:none!important}
         `);
         const attach=()=>{
@@ -1933,7 +2185,6 @@
             #reviews .jp-body .jp-btih{color:color-mix(in srgb,var(--jp-accent) 60%,#151515)!important;
                 background:color-mix(in srgb,var(--jp-accent) 14%,white);font-weight:600;
                 font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere;user-select:text}
-            #reviews .jp-full-link button{margin-left:6px;cursor:pointer;border:0;border-radius:4px;padding:2px 6px}
             #reviews .jp-url button{background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit}
         `);
         const icon=(path,fill="none")=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="black" stroke-width="2" stroke-linejoin="round" fill="'+fill+'"><path d="'+path+'"/></svg>')+'")';
@@ -2247,7 +2498,7 @@
                 if (/跟随系统|跟隨系統|浅色|淺色|深色|简体中文|簡體中文|繁體中文|繁体中文|^(System|Light|Dark|English|日本語)$/i.test(label) ||
                     /^(?:登出|退出登录|退出登錄|注销|註銷|log\s*out|sign\s*out)$/i.test(a.textContent.trim()) ||
                     /(?:logout|sign[_-]?out|[?&](?:locale|theme|lang)=)/i.test(href)) return;
-                a.target = '_blank';
+                a.target = a.closest('#search-bar-container') ? jpSearchTarget() : '_blank';
                 a.relList.add('noopener');
                 a.setAttribute('data-turbo','false');
             };
@@ -2255,7 +2506,7 @@
             document.addEventListener('submit',event=>{
                 const form = event.target;
                 if (!form.closest('#search-bar-container') || !form.querySelector('input[name="q"],input[type="text"]')) return;
-                form.target = '_blank';
+                form.target = jpSearchTarget();
                 form.relList.add('noopener');
                 form.setAttribute('data-turbo','false');
             },true);
@@ -2394,7 +2645,13 @@
     // JavDB 简洁模式：剧照/推荐图片在请求前就去掉地址，省加载
     if (/javdb/i.test(location.hostname) && /\/v\//.test(location.pathname) && GM_getValue('db_simple', 0)) {
         GM_addStyle('.tile-images,.preview-images,.sample-images{display:none!important;}');
-        let strip = (img) => { if (img.closest && img.closest('.tile-images,.preview-images,.sample-images,.movie-list')) img.removeAttribute('src'); };
+        const strip = img => {
+            if(img.closest('.tile-images,.preview-images,.sample-images')){
+                const src=img.getAttribute('src');
+                if(src && !src.startsWith('data:'))img.dataset.jpStillSrc=src;
+                img.removeAttribute('src');
+            }else if(img.closest('.movie-list'))img.removeAttribute('src');
+        };
         new MutationObserver((muts) => {
             for (let m of muts) m.addedNodes && m.addedNodes.forEach((node) => {
                 if (node.tagName === 'IMG') strip(node);
@@ -4984,8 +5241,45 @@
                         return sections.length;
                     };
                     if (skySimple) {
+                        $detail.addClass('jp-simple-detail');
+                        ($detail[0].closest('.container > *')||$detail[0]).classList.add('jp-simple-main');
+                        GM_addStyle(`
+                            html:has(.jp-simple-detail),body.sky-javdb-detail:has(.jp-simple-detail),
+                            section.section:has(.jp-simple-detail){
+                                min-height:0!important;box-sizing:border-box!important;
+                            }
+                            section.section:has(.jp-simple-detail){padding-bottom:12px!important;margin-bottom:0!important}
+                            .jp-simple-detail,.jp-simple-detail .sky-detail-columns{margin-bottom:0!important}
+                            @media(min-width:1251px){
+                                html.jp-detail-fits:has(.jp-simple-detail){overflow-y:hidden!important}
+                            }
+                            .jp-simple-detail .sky-detail-columns{
+                                align-items:flex-start!important;gap:16px!important;box-sizing:border-box;
+                                padding:12px!important;height:auto!important;min-height:0!important;
+                            }
+                            .jp-simple-detail .sky-detail-columns>:is(.sky-cover-column,.sky-info-column){
+                                padding:0!important;align-self:flex-start!important;min-width:0!important;
+                            }
+                            .jp-simple-detail .sky-cover-column :is(.sky-cover-wrap,a:has(img.video-cover),img.video-cover){
+                                display:block!important;position:relative!important;inset:auto!important;
+                                width:100%!important;height:auto!important;max-height:none!important;
+                                aspect-ratio:auto!important;margin:0!important;padding:0!important;
+                            }
+                            .jp-simple-detail .sky-cover-column img.video-cover{object-fit:contain!important}
+                            .jp-simple-detail .sky-info-column .video-meta-panel{margin-block:0!important}
+                            @media(min-width:1251px){
+                                body.sky-javdb-detail .container>.jp-simple-main{width:calc(67% - 11px)!important;max-width:calc(67% - 11px)!important;margin-inline:0 auto!important}
+                                .jp-simple-detail .sky-detail-columns{flex-flow:row nowrap!important}
+                                .jp-simple-detail .sky-detail-columns>.sky-cover-column{flex:1 1 0%!important;width:auto!important;max-width:none!important}
+                                .jp-simple-detail .sky-detail-columns>.sky-info-column{flex:0 0 260px!important;width:260px!important;max-width:260px!important}
+                            }
+                            @media(max-width:1250px){
+                                .jp-simple-detail .sky-detail-columns{flex-direction:column!important}
+                                .jp-simple-detail .sky-detail-columns>:is(.sky-cover-column,.sky-info-column){width:100%!important;flex:none!important;max-width:none!important}
+                            }
+                        `);
                         let hideRelated = () => {
-                            $(".movie-list").hide(); GM_addStyle(".video-detail > .columns:not([data-controller]){height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}");
+                            $(".movie-list").hide(); GM_addStyle(".video-detail > .columns:not([data-controller]):not(.sky-detail-columns):not(:has(img.video-cover)){height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}");
                             $("article.message.video-panel").filter((i, el) => /TA\(們\)還出演過|TA\(们\)还出演过|你可能也喜歡|你可能也喜欢/.test(el.textContent || "")).hide();
                             $(".message-body").filter((i, el) => !$(el).find("img:visible,input,a:visible").length && $.trim(el.textContent || "").length < 5).closest("article.message").hide();
                         };
@@ -5001,11 +5295,66 @@
                             $sideCol[0].style.setProperty("overflow-y", "auto", "important");
                             $sideCol[0].style.setProperty("padding", "12px 0 12px 12px", "important");
                             $sideCol[0].style.setProperty("box-sizing", "border-box", "important");
-                            let fitSide = () => { let mc = document.getElementById("magnets-content"); if (mc) { mc.style.setProperty("width", "100%", "important"); mc.style.setProperty("max-width", "100%", "important"); } let r = $detail[0].getBoundingClientRect(); let c = ($detail.find(".sky-detail-columns").first()[0] || $detail.find("img.video-cover").first()[0]).getBoundingClientRect(); let h = Math.max(0, window.innerHeight - c.top - Math.max(0, c.left)); $sideCol.css({top: (c.top + window.scrollY) + "px", height: h + "px"}); let lc = $detail.find(".sky-detail-columns").first()[0]; if (lc) { lc.style.setProperty("min-height", h + "px", "important"); lc.style.setProperty("height", h + "px", "important"); lc.style.setProperty("box-sizing", "border-box", "important"); let ci = $detail.find("img.video-cover").first()[0]; if (ci) { ci.style.setProperty("height", (h - 24) + "px", "important"); ci.style.setProperty("max-height", (h - 24) + "px", "important"); } let t = $detail.find("h2").first()[0] || document.querySelector(".video-detail h2"); if (t) { t.style.setProperty("width", lc.getBoundingClientRect().width + "px", "important"); t.style.setProperty("max-width", "100%", "important"); } } };
-                            fitSide(); requestAnimationFrame(fitSide); let fitN = 0; let fitTimer = setInterval(() => { fitSide(); if (++fitN > 30) clearInterval(fitTimer); }, 100); $detail.find("img.video-cover").first().on("load", fitSide); ["reviews","lists"].forEach(id => { let rev = document.getElementById(id); if (rev) { let loading = false; if (id === "reviews") jpSetupReviews(rev); let loadMore = id === "lists" ? jpSetupLists(rev) : async () => { if (loading || rev.scrollTop + rev.clientHeight < rev.scrollHeight - 300) return; let btn = rev.querySelector("a.pagination-next"); if (!btn) return; loading = true; try { let html = await (await fetch(btn.href, {headers: {"X-Requested-With": "XMLHttpRequest"}})).text(); let doc = new DOMParser().parseFromString(html, "text/html"); let src = doc.querySelector("#" + id) || doc.body; let anchor = btn.closest("nav") || btn; let curArt = rev.querySelector("article"); let srcArt = src.querySelector("article"); if (curArt && srcArt) { [...srcArt.children].forEach(e => curArt.appendChild(document.importNode(e, true))); } else { [...src.children].filter(e => !e.querySelector("a.pagination-next") && !e.classList.contains("pagination")).forEach(e => rev.insertBefore(document.importNode(e, true), anchor)); } let next = src.querySelector("a.pagination-next"); if (next) btn.href = next.href; else anchor.remove(); } catch (e) {} loading = false; }; rev.addEventListener("scroll", loadMore); setInterval(() => { if (rev.offsetParent) loadMore(); }, 1000); } });
-                                let lastW = window.innerWidth; window.addEventListener("resize", () => { if (Math.abs(window.innerWidth - lastW) > 2) { lastW = window.innerWidth; fitSide(); } });
+                            // 只读取左栏自然高度，避免左右两栏相互撑高。
+                            const side=$sideCol[0],detail=$detail[0];
+                            const fitGallery=jpSimpleGallery($stills[0]);
+                            const wide=matchMedia('(min-width:1251px)');
+                            const root=document.documentElement;
+                            // 绝对定位的侧栏不参与文档流。用文档坐标判断，滚动后也不会误锁。
+                            function fitsScreen(row,rect){
+                                const bottom=rect.bottom+window.scrollY;
+                                if(bottom>root.clientHeight || !rect.height)return false;
+                                // 不截断详情下方实际可见的其他内容。
+                                for(let el=row;el&&el!==document.body;el=el.parentElement){
+                                    for(let n=el.nextElementSibling;n;n=n.nextElementSibling){
+                                        if(n===side||!n.offsetHeight||n.matches('script,style,footer,.footer')||
+                                            getComputedStyle(n).position==='fixed')continue;
+                                        if(n.getBoundingClientRect().bottom+window.scrollY>root.clientHeight &&
+                                           (n.innerText?.trim()||n.querySelector('img,iframe,button,input')))return false;
+                                    }
+                                }
+                                return true;
+                            }
+                            let pendingFit=0;
+                            const fitSide=()=>{
+                                pendingFit=0;
+                                const row=detail.querySelector('.sky-detail-columns');
+                                if(!row || !side.isConnected || !wide.matches){root.classList.remove('jp-detail-fits');fitGallery(null);}
+                                if(!row || !side.isConnected)return;
+                                if(!wide.matches){
+                                    side.style.removeProperty('top');
+                                    side.style.height='clamp(360px,70vh,800px)';
+                                    return;
+                                }
+                                const rect=row.getBoundingClientRect();
+                                const fits=fitsScreen(row,rect);
+                                root.classList.toggle('jp-detail-fits',fits);
+                                fitGallery(fits?rect:null,side.getBoundingClientRect().right);
+                                if(!rect.height)return;
+                                side.style.top=(rect.top+window.scrollY)+'px';
+                                side.style.height=rect.height+'px';
+                            };
+                            const scheduleFit=()=>{
+                                if(!pendingFit)pendingFit=requestAnimationFrame(fitSide);
+                            };
+                            const sizeWatch=new ResizeObserver(scheduleFit);
+                            sizeWatch.observe(detail);
+                            sizeWatch.observe(document.body);
+                            const cover=detail.querySelector('img.video-cover');
+                            if(cover){
+                                sizeWatch.observe(cover.closest('.column')?.parentElement||cover);
+                                cover.addEventListener('load',scheduleFit);
+                            }
+                            const heading=$container[0].querySelector('h1,h2');
+                            if(heading)sizeWatch.observe(heading);
+                            document.fonts?.ready.then(scheduleFit);
+                            window.addEventListener('resize',scheduleFit);
+                            window.addEventListener('load',scheduleFit,{once:true});
+                            scheduleFit();
+                            ["reviews","lists"].forEach(id => { let rev = document.getElementById(id); if (rev) { let loading = false; if (id === "reviews") jpSetupReviews(rev); let loadMore = id === "lists" ? jpSetupLists(rev) : async () => { if (loading || rev.scrollTop + rev.clientHeight < rev.scrollHeight - 300) return; let btn = rev.querySelector("a.pagination-next"); if (!btn) return; loading = true; try { let html = await (await fetch(btn.href, {headers: {"X-Requested-With": "XMLHttpRequest"}})).text(); let doc = new DOMParser().parseFromString(html, "text/html"); let src = doc.querySelector("#" + id) || doc.body; let anchor = btn.closest("nav") || btn; let curArt = rev.querySelector("article"); let srcArt = src.querySelector("article"); if (curArt && srcArt) { [...srcArt.children].forEach(e => curArt.appendChild(document.importNode(e, true))); } else { [...src.children].filter(e => !e.querySelector("a.pagination-next") && !e.classList.contains("pagination")).forEach(e => rev.insertBefore(document.importNode(e, true), anchor)); } let next = src.querySelector("a.pagination-next"); if (next) btn.href = next.href; else anchor.remove(); } catch (e) {} loading = false; }; rev.addEventListener("scroll", loadMore); setInterval(() => { if (rev.offsetParent) loadMore(); }, 1000); } });
 
-                            GM_addStyle("html,body.sky-javdb-detail{overflow:hidden!important;}.sky-side-col{overflow:hidden!important;}.sky-side-col [data-controller='movie-tab'],.sky-side-col .column{height:100%!important;width:100%!important;max-width:100%!important;display:flex!important;flex-direction:column!important;}#tabs-container{flex:1!important;min-height:0!important;display:flex!important;flex-direction:column!important;}#magnets,#reviews,#lists{overflow-y:auto!important;flex:1!important;min-height:0!important;width:100%!important;max-width:100%!important;}#magnets-content,.sky-magnet-grid{width:100%!important;max-width:100%!important;}.sky-side-col *{max-width:100%!important;}.sky-side-col .column{padding-right:0!important;}#magnets .video-panel,#magnets .message-body{width:100%!important;max-width:100%!important;box-sizing:border-box!important;}#magnets{background:#f5f5f5!important;}#magnets .video-panel{background:transparent!important;}#magnets,#reviews,#lists{margin-right:-12px!important;padding-right:0!important;box-sizing:border-box!important;}@media (max-width:1250px){html,body.sky-javdb-detail{overflow:auto!important;}}");
+
+                            GM_addStyle("html{overflow-y:auto!important;}body.sky-javdb-detail{overflow-y:visible!important;}.sky-side-col{overflow:hidden!important;}.sky-side-col [data-controller='movie-tab'],.sky-side-col .column{height:100%!important;width:100%!important;max-width:100%!important;display:flex!important;flex-direction:column!important;}#tabs-container{flex:1!important;min-height:0!important;display:flex!important;flex-direction:column!important;}#magnets,#reviews,#lists{overflow-y:auto!important;flex:1!important;min-height:0!important;width:100%!important;max-width:100%!important;}#magnets-content,.sky-magnet-grid{width:100%!important;max-width:100%!important;}.sky-side-col *{max-width:100%!important;}.sky-side-col .column{padding-right:0!important;}#magnets .video-panel,#magnets .message-body{width:100%!important;max-width:100%!important;box-sizing:border-box!important;}#magnets{background:#f5f5f5!important;}#magnets .video-panel{background:transparent!important;}#magnets,#reviews,#lists{margin-right:-12px!important;padding-right:0!important;box-sizing:border-box!important;}");
                             // 简洁模式下先用完整宽度测量，避免滚动条挤窄卡片造成额外换行。
                             GM_addStyle(`
                                 @media(min-width:1251px){
@@ -5063,13 +5412,14 @@
 
                                                     }
                     } else {
-                        ["reviews","lists"].forEach(idn => { let rev = document.getElementById(idn); if (!rev) return; let loading = false, sized = false; if (idn === "reviews") jpSetupReviews(rev); let loadMore = idn === "lists" ? jpSetupLists(rev) : async () => { if (loading || rev.scrollTop + rev.clientHeight < rev.scrollHeight - 300) return; let btn = rev.querySelector("a.pagination-next"); if (!btn) return; loading = true; try { let html = await (await fetch(btn.href, {headers: {"X-Requested-With": "XMLHttpRequest"}})).text(); let doc = new DOMParser().parseFromString(html, "text/html"); let src = doc.querySelector("#" + idn) || doc.body; let anchor = btn.closest("nav") || btn; let curArt = rev.querySelector("article"); let srcArt = src.querySelector("article"); if (curArt && srcArt) { [...srcArt.children].forEach(e => curArt.appendChild(document.importNode(e, true))); } let next = src.querySelector("a.pagination-next"); if (next) btn.href = next.href; else anchor.remove(); } catch (e) {} loading = false; }; rev.addEventListener("scroll", loadMore); GM_addStyle(".video-detail > .columns:not([data-controller]){height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}"); GM_addStyle(".sky-cover-column img.video-cover{max-height:calc(100vh - 400px)!important;}body.sky-javdb-detail section.section{padding-bottom:16px!important;}#magnets,#reviews,#lists{background:#f5f5f5!important;}#magnets .video-panel,#reviews .video-panel,#lists .video-panel{background:transparent!important;}"); let sizePanels = () => { let side3 = document.querySelector(".sky-side-col"); let tabs3 = document.querySelector(".tabs"); if (side3 && tabs3) { let hh3 = side3.getBoundingClientRect().bottom - 20 - tabs3.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id3 => { let p3 = document.getElementById(id3); if (p3 && hh3 > 100) { p3.style.setProperty("height", hh3 + "px", "important"); p3.style.setProperty("overflow-y", "auto", "important"); } }); } }; sizePanels(); requestAnimationFrame(sizePanels); let sizeN = 0; let sizeTimer = setInterval(() => { sizePanels(); if (++sizeN > 30) clearInterval(sizeTimer); }, 100); setInterval(() => { if (!rev.offsetParent) return; if (!sized) { let art = rev.querySelector("article"); let kids = art ? [...art.children].filter(e => e.getBoundingClientRect().height > 0) : []; if (kids.length > 1) { let side = document.querySelector(".sky-side-col"); let h = side ? side.getBoundingClientRect().bottom - rev.getBoundingClientRect().top : kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top; if (h > 100) { rev.style.setProperty("height", h + "px", "important"); rev.style.setProperty("overflow-y", "auto", "important"); sized = true; } } } loadMore(); let side2 = document.querySelector(".sky-side-col"); let tabs = document.querySelector(".tabs"); if (side2 && tabs) { let hh = side2.getBoundingClientRect().bottom - 20 - tabs.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id2 => { let p = document.getElementById(id2); if (p && hh > 100) { p.style.setProperty("height", hh + "px", "important"); p.style.setProperty("overflow-y", "auto", "important"); } }); } }, 1000); });
+                        ["reviews","lists"].forEach(idn => { let rev = document.getElementById(idn); if (!rev) return; let loading = false, sized = false; if (idn === "reviews") jpSetupReviews(rev); let loadMore = idn === "lists" ? jpSetupLists(rev) : async () => { if (loading || rev.scrollTop + rev.clientHeight < rev.scrollHeight - 300) return; let btn = rev.querySelector("a.pagination-next"); if (!btn) return; loading = true; try { let html = await (await fetch(btn.href, {headers: {"X-Requested-With": "XMLHttpRequest"}})).text(); let doc = new DOMParser().parseFromString(html, "text/html"); let src = doc.querySelector("#" + idn) || doc.body; let anchor = btn.closest("nav") || btn; let curArt = rev.querySelector("article"); let srcArt = src.querySelector("article"); if (curArt && srcArt) { [...srcArt.children].forEach(e => curArt.appendChild(document.importNode(e, true))); } let next = src.querySelector("a.pagination-next"); if (next) btn.href = next.href; else anchor.remove(); } catch (e) {} loading = false; }; rev.addEventListener("scroll", loadMore); GM_addStyle(".video-detail > .columns:not([data-controller]):not(.sky-detail-columns):not(:has(img.video-cover)){height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}"); GM_addStyle(".sky-cover-column img.video-cover{max-height:calc(100vh - 400px)!important;}body.sky-javdb-detail section.section{padding-bottom:16px!important;}#magnets,#reviews,#lists{background:#f5f5f5!important;}#magnets .video-panel,#reviews .video-panel,#lists .video-panel{background:transparent!important;}"); let sizePanels = () => { let side3 = document.querySelector(".sky-side-col"); let tabs3 = document.querySelector(".tabs"); if (side3 && tabs3) { let hh3 = side3.getBoundingClientRect().bottom - 20 - tabs3.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id3 => { let p3 = document.getElementById(id3); if (p3 && hh3 > 100) { p3.style.setProperty("height", hh3 + "px", "important"); p3.style.setProperty("overflow-y", "auto", "important"); } }); } }; sizePanels(); requestAnimationFrame(sizePanels); let sizeN = 0; let sizeTimer = setInterval(() => { sizePanels(); if (++sizeN > 30) clearInterval(sizeTimer); }, 100); setInterval(() => { if (!rev.offsetParent) return; if (!sized) { let art = rev.querySelector("article"); let kids = art ? [...art.children].filter(e => e.getBoundingClientRect().height > 0) : []; if (kids.length > 1) { let side = document.querySelector(".sky-side-col"); let h = side ? side.getBoundingClientRect().bottom - rev.getBoundingClientRect().top : kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top; if (h > 100) { rev.style.setProperty("height", h + "px", "important"); rev.style.setProperty("overflow-y", "auto", "important"); sized = true; } } } loadMore(); let side2 = document.querySelector(".sky-side-col"); let tabs = document.querySelector(".tabs"); if (side2 && tabs) { let hh = side2.getBoundingClientRect().bottom - 20 - tabs.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id2 => { let p = document.getElementById(id2); if (p && hh > 100) { p.style.setProperty("height", hh + "px", "important"); p.style.setProperty("overflow-y", "auto", "important"); } }); } }, 1000); });
                         moveRelated();
                         [600, 1500, 3000].forEach(ms => setTimeout(moveRelated, ms));
                     }
                     // 主内容限宽靠左：对容器及页面上所有.container的直属区块内联限宽，
                     // 搜索/热搜区块保持整行。内联!important避免被站点样式覆盖。
                     let limitWidth = (el) => {
+                        if(skySimple && (el.classList.contains('jp-simple-main') || el.closest('.sky-side-col')))return;
                         el.style.setProperty("width", "calc(67% - 11px)", "important");
                         el.style.setProperty("max-width", "calc(67% - 11px)", "important");
                         el.style.setProperty("margin-left", "0", "important");
@@ -5586,10 +5936,7 @@
                                 height:29px!important;padding:0!important;margin:0!important;white-space:nowrap;letter-spacing:0;
                                 border:none!important;border-radius:5px!important;box-shadow:none!important;cursor:pointer;
                                 font-size:12px!important;font-weight:600!important;background:var(--jp-mag)!important;color:var(--jp-mag-ink)!important}
-                            body #magnets .jp-mag-actions>.jp-mag-copy.jp-copy-inline{
-                                background:color-mix(in srgb,var(--jp-mag) 15%,white)!important;color:color-mix(in srgb,var(--jp-mag) 58%,#111)!important}
-                            body #magnets .jp-mag-actions>.jp-mag-copy>*{color:inherit!important}
-                            body #magnets .jp-mag-actions>:hover{filter:brightness(.95)}
+                            body #magnets .jp-mag-actions>.nong-offline-download:hover{filter:brightness(.95)}
                             @container (max-width:132px){
                                 body #magnets .jp-mag-actions>:is(.jp-mag-copy,.nong-offline-download){font-size:11px!important}
                             }
@@ -7386,7 +7733,7 @@
                 const form=doc?.querySelector('[name="score_min"],[name="released_start"],[name="actors[]"],input[type=month]')?.closest('form') ||
                     doc?.querySelector('form[action*="search_advanced"],form[action*="advanced_search"]');
                 if(!form){note.textContent='未能加载条件，点击重试';note.onclick=()=>{frame.remove();load();};return;}
-                form.target='_blank';form.rel='noopener';form.setAttribute('data-turbo','false');
+                form.target=jpSearchTarget(true);form.rel='noopener';form.setAttribute('data-turbo','false');
                 keyword=form.querySelector('input[name=q],input[name*=keyword],input[placeholder*="关键"],input[placeholder*="關鍵"]');
                 if(keyword){
                     keyword.value=input.value;
@@ -7485,7 +7832,8 @@
                 frame.contentWindow.jQuery?.(form).on('change.jpFilters',refresh);
                 new frame.contentWindow.MutationObserver(refresh).observe(form,{childList:true,subtree:true});
                 form.addEventListener('submit',e=>{
-                    if(e.submitter)e.submitter.formTarget='_blank';
+                    form.target=jpSearchTarget(true);
+                    if(e.submitter)e.submitter.formTarget=form.target;
                     setTimeout(()=>{if(!e.defaultPrevented)close();},100);
                 },true);
                 doc.addEventListener('keydown',escape,true);
@@ -7825,7 +8173,7 @@
             panel.replaceChildren(...Array.from(words,([label,href])=>{
                 const a = document.createElement('a');
                 a.className='jp-hot-word';
-                a.target='_blank';
+                a.target=jpSearchTarget();
                 a.rel='noopener';
                 a.href=href;
                 a.textContent=label;
