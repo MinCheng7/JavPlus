@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build21)
+// @version      1.6.0(build22)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build21) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build22) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1898,6 +1898,10 @@
             .jp-editor-controls{align-items:center;flex-wrap:wrap}
             .jp-editor-controls button{font:400 14px system-ui}
             .jp-editor-controls .jp-warning{width:100%;font-size:13px;color:#a02538}
+            body .jp-editor .jp-editor-controls{display:flex!important;flex-flow:row wrap!important;gap:6px!important}
+            body .jp-editor .jp-editor-controls button{width:auto!important;flex:0 0 auto!important;margin:0!important;height:32px!important;padding:0 13px!important}
+            body .jp-editor .jp-editor-controls button.jp-erase{margin-left:auto!important}
+            body .jp-editor form :is(input,button)[type=submit]{display:block!important;margin-left:auto!important;float:none!important}
             #reviews .jp-mine::before{content:"我的评论";display:block;color:#3273dc;font-size:12px;font-weight:600;margin-bottom:6px}
             body .sky-info-column .jp-meta .jp-action-row .jp-request,
             body .sky-info-column .jp-action-row .jp-wide-action:has(.jp-request){
@@ -1925,8 +1929,11 @@
                 const saved=doc.querySelector('#modal-review-edit textarea')?.value.trim() || '';
                 if(list && fresh && (fresh.querySelector('article,.review-item,.media') || fresh.textContent.trim())){
                     list.dataset.jpOwnText=saved;
-                    list.replaceChildren(...fresh.childNodes);
-                    list.scrollTop=0;
+                    if(list.jpLastReviews!==fresh.innerHTML || !list.querySelector('.jp-review')){
+                        list.jpLastReviews=fresh.innerHTML;
+                        list.replaceChildren(...fresh.childNodes);
+                        list.scrollTop=0;
+                    }
                 }
                 const status=doc.querySelector('.video-meta-panel .review-title');
                 const btn=panel.querySelector('.jp-opinion');
@@ -1937,19 +1944,25 @@
                 }
             }catch(err){console.warn('[JavPlus] 短评刷新失败',err);}
         }
+        let refreshTimers=[];
+        function scheduleReviews(){
+            refreshTimers.forEach(clearTimeout);
+            refreshTimers=[0,650,2000].map(delay=>setTimeout(reloadOpinions,delay));
+        }
         function watchSave(node,modal){
             let done=false;
             const finish=()=>{
                 if(done)return;
                 done=true;observer.disconnect();
                 node.removeEventListener('ajax:success',finish);
-                setTimeout(reloadOpinions,200);
+                scheduleReviews();
             };
             const observer=new MutationObserver(()=>{
                 if(!modal.isConnected || !modal.classList.contains('is-active'))finish();
             });
             observer.observe(modal,{attributes:true,attributeFilter:['class']});
             node.addEventListener('ajax:success',finish,{once:true});
+            setTimeout(finish,900);
             setTimeout(()=>{observer.disconnect();node.removeEventListener('ajax:success',finish);},12000);
         }
         function openOpinion(source,remove,alternate){
@@ -1978,7 +1991,11 @@
             };
             for(const [i,label] of ['想看','看过'].entries()){
                 const radio=modes[i];
-                if(radio)radio.labels[0].style.display='none';
+                if(radio){
+                    radio.hidden=true;
+                    radio.style.setProperty('display','none','important');
+                    radio.labels[0].style.setProperty('display','none','important');
+                }
                 modeButtons.push(add(label,()=>{radio?.click();select(!i);}));
             }
             select(wantMode);
@@ -1999,6 +2016,10 @@
             form.prepend(bar);
             form.jpBeforeSave?.abort();
             const controller=new AbortController();form.jpBeforeSave=controller;
+            form.addEventListener('click',e=>{
+                const save=e.target.closest('button,input,.button');
+                if(save && /^(保存|儲存|Save)$/i.test(save.value || text(save)))watchSave(form,modal);
+            },{capture:true,signal:controller.signal});
             form.addEventListener('submit',ev=>{
                 if(wantMode && !modes[0] && alternate){
                     if(!alternate.isConnected){ev.preventDefault();ev.stopImmediatePropagation();return;}
@@ -2142,7 +2163,7 @@
             }
             const actress=panel.querySelector('.jp-tags a.female,.jp-tags a:has(.female),.jp-tags a[style*="ff0080"]');
             if(actress && value)value.style.setProperty('--jp-pink',getComputedStyle(actress).color);
-            const controls=[...panel.querySelectorAll('a,button,.button,[role=button]')];
+            const controls=[...panel.querySelectorAll('a,button,.button,[role=button]')].filter(n=>!n.closest('.modal,.jp-editor-controls'));
             const find=re=>controls.find(el=>!el.classList.contains('jp-opinion') && re.test(text(el)));
             for(const r of rows){
                 if(/^(导演|導演|片商|系列)/.test(text(r.querySelector('strong'))))r.classList.add('jp-detail');
@@ -2587,6 +2608,19 @@
         }
         function refreshReviews(){
             decorate();
+            const loaded=Math.max(panel.querySelectorAll('.jp-review').length,
+                panel.querySelectorAll('article > .review-item,article > .item,article > .media').length);
+            const tab=[...document.querySelectorAll('.tabs a,.tabs li,[data-tab="reviews"]')].find(n=>/^短[評评]\s*[（(]\s*\d+/.test(n.textContent.trim()));
+            if(tab && loaded){
+                const walker=document.createTreeWalker(tab,NodeFilter.SHOW_TEXT);
+                while(walker.nextNode()){
+                    const node=walker.currentNode;
+                    if(!/\d+/.test(node.data))continue;
+                    const next=node.data.replace(/\d+/,n=>String(panel.querySelector('a.pagination-next')?Math.max(Number(n),loaded):loaded));
+                    if(next!==node.data)node.data=next;
+                    break;
+                }
+            }
             const id=document.querySelector('.jp-meta .review-buttons [data-method="delete"]')?.href?.match(/\/reviews\/(\d+)/)?.[1];
             const cards=[...panel.querySelectorAll('.jp-review,.review-item,.review,.comment-item,.media,[id^="review_"],[data-review-id]')];
             const ownText=(panel.dataset.jpOwnText || document.querySelector('#modal-review-edit textarea')?.defaultValue || '').replace(/\s/g,'');
@@ -6225,14 +6259,17 @@
                                     let $magEle = $(magEle);
                                     jpHideDownloads(magEle);
                                     if ($magEle.find(".nong-offline-download").length) return;
-                                    let magnetUrl = $magEle.find("a[href^='magnet:']").attr("href")
+                                    let magnetUrl = magEle.querySelector('[data-clipboard-text^="ed2k:" i],[data-clipboard-text^="magnet:" i]')?.getAttribute('data-clipboard-text')
+                                        || magEle.querySelector('a[href^="ed2k:" i]')?.getAttribute('href')
+                                        || $magEle.find("a[href^='magnet:']").attr("href")
                                         || $magEle.find("[data-clipboard-text^='magnet:']").attr("data-clipboard-text")
                                         || ($magEle.find("a")[0] ? $magEle.find("a")[0].href : "");
                                     if (!magnetUrl) return;
                                     let $btnWrap = $magEle.find(".buttons").first();
                                     if (!$btnWrap.length) $btnWrap = $magEle;
-                                    $btnWrap.append(`<a class="button is-info is-small nong-offline-download" href="${magnetUrl}">115离线</a>`);
+                                    $btnWrap.append(`<a class="button is-info is-small nong-offline-download" >115离线</a>`);
                                     let btn = $magEle.find(".nong-offline-download")[0];
+                                    if (btn) btn.setAttribute("href",magnetUrl);
                                     if (btn) btn.addEventListener("click", (e) => {
                                         // 点了115离线说明可能马上入库，先失效该番号缓存，刷新后重新查询
                                         Common.clear115Cache(AVID);
@@ -7354,7 +7391,7 @@
                         || event.target.parentElement.parentElement.parentElement.getAttribute('maglink')|| event.target.getAttribute("href");
                     if ($(event.target).hasClass("nong-copy")) {
                         event.target.innerHTML = '成功';
-                        maglink = maglink.substr(0, 60);
+                        maglink = maglink.trim();
                         GM_setClipboard(maglink);
                         setTimeout(() => {
                             event.target.innerHTML = '复制';
@@ -7362,7 +7399,7 @@
                         event.preventDefault(); //阻止跳转
                     }
                     else if ($(event.target).hasClass("nong-offline-download")) { let skyToast=(msg,ok)=>{let t=document.createElement('div');t.textContent=msg;t.style.cssText='position:fixed;top:16px;right:16px;z-index:99999;background:'+(ok?'#16a34a':'#dc2626')+';color:#fff;padding:10px 16px;border-radius:6px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.3)';document.body.appendChild(t);setTimeout(()=>t.remove(),4000);};
-                        maglink = maglink.substr(0, 60);
+                        maglink = (event.target.getAttribute('href')?.match(/^(?:ed2k:|magnet:).*/i)?.[0] || maglink).trim();
                         GM_setValue('magnet', maglink);
                         //获取115 token接口
                         let promise = Common.request('http://115.com/?ct=offline&ac=space&_=' + new Date().getTime());
