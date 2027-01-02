@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build44)
+// @version      1.6.0(build45)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build44) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build45) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     // 页面内自定义滚动条：顶部不超过黑色导航栏，隐藏原生滚动条。
@@ -1230,8 +1230,8 @@
                 background-image:linear-gradient(#c8d3df,#c8d3df)!important;background-size:100% var(--jp-photo-height,0);background-repeat:no-repeat
             }
             html body :is(.movie-list,#waterfall) .item > a > img:is(.cover,.video-cover){height:auto!important;aspect-ratio:1.48!important}
-            html body .movie-list .item :is(.cover,.video-cover) img.jp-fill-wide,html body .movie-list .item img.jp-fill-wide{width:100%!important;height:auto!important;max-height:100%!important;object-fit:contain!important;object-position:center!important}
-            html body .movie-list .item > a:has(>img.jp-fill-wide),html body .movie-list .item :is(.cover,.video-cover):has(>img.jp-fill-wide){display:flex!important;align-items:center!important}
+            html body .movie-list .item :is(.cover,.video-cover) img.jp-fill-wide,html body .movie-list .item img.jp-fill-wide{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important}
+            html body .movie-list .item > a:has(>img.jp-fill-wide),html body .movie-list .item :is(.cover,.video-cover):has(>img.jp-fill-wide){overflow:hidden!important}
         `);
         injectEarly(`
             html body :is(.movie-list,#waterfall) .item,
