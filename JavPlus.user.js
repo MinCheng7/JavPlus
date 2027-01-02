@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build27)
+// @version      1.6.0(build28)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build27) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build28) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1914,7 +1914,7 @@
             #modal-save-list input[type=checkbox]{accent-color:#d97706;margin-right:6px}
             #modal-save-list .button{border-radius:7px}
             .jp-meta .jp-score-number{color:var(--jp-pink,#f08)!important}
-            body .jp-editor .modal-card-body{padding:18px 22px}
+            body .jp-editor .modal-card-body{padding:14px 18px}
             body .jp-editor .modal-card-title{font-size:17px;font-weight:600}
             body .jp-editor .modal-card-head .delete{border-radius:50%}
             body .jp-editor textarea{padding:12px;line-height:1.6;resize:vertical}
@@ -1922,7 +1922,17 @@
             body .jp-editor form .jp-rule{background:none!important;border:0!important;color:#59677b!important;font-size:12px!important;padding:0 8px 0 0!important}
             .jp-editor-controls{align-items:center;flex-wrap:wrap}
             .jp-editor-controls button{font:400 14px system-ui}
-            .jp-editor-controls .jp-warning{width:100%;font-size:13px;color:#a02538}
+            body .jp-editor form .jp-editor-controls{position:relative;z-index:3;margin:0 0 10px!important}
+            body .jp-editor form .jp-warning{position:absolute;right:0;top:calc(100% + 6px);width:min(260px,100%);box-sizing:border-box;padding:12px;background:#fff;border:1px solid #f2d6da;border-radius:10px;box-shadow:0 5px 18px #15213621;font-size:13px;line-height:1.55;color:#a02538}
+            body .jp-editor .jp-warning footer{display:flex;justify-content:flex-end;gap:6px;margin-top:9px}
+            body .jp-editor .jp-warning footer button.jp-erase{margin-left:0!important;background:#bd2940;color:white}
+            body .jp-editor form .jp-rating-picker{margin:4px 0 10px!important;gap:5px}
+            body .jp-editor form .jp-rating-picker button{width:30px;height:32px}
+            body .jp-editor form :is(.field,.control,p,fieldset):has(.jp-rating-picker,.jp-rule,input[type=radio]){margin-block:0!important;padding-block:0!important;min-height:0!important}
+            body .jp-editor form>br,body .jp-editor form :is(.field,.control,p):has(.jp-rating-picker,input[type=radio])>br{display:none!important}
+            body .jp-editor form .jp-rule{height:auto!important;line-height:1.6!important;margin:0!important}
+            body .jp-editor form textarea{margin:6px 0!important}
+            @media(max-width:380px){body .jp-editor form .jp-editor-controls button{padding-inline:8px!important}}
             body .jp-editor .jp-editor-controls{display:flex!important;flex-flow:row wrap!important;gap:6px!important}
             body .jp-editor .jp-editor-controls button{width:auto!important;flex:0 0 auto!important;margin:0!important;height:32px!important;padding:0 13px!important}
             body .jp-editor .jp-editor-controls button.jp-erase{margin-left:auto!important}
@@ -2014,10 +2024,12 @@
             form.querySelector('.jp-editor-controls')?.remove();
             const title=modal.querySelector('.modal-card-title');
             if(title)title.textContent=remove?'编辑看法':'发表看法';
+            form.jpBeforeSave?.abort();
+            const controller=new AbortController();form.jpBeforeSave=controller;
             const bar=document.createElement('div');bar.className='jp-editor-controls';
-            const add=(label,fn)=>{
+            const add=(label,fn,parent=bar)=>{
                 const b=document.createElement('button');
-                b.type='button';b.textContent=label;b.onclick=fn;bar.append(b);return b;
+                b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b;
             };
             const setupRating=()=>{
                 const prior=form.querySelector('.jp-rating-picker');
@@ -2106,20 +2118,35 @@
             for(const n of form.querySelectorAll('a,.button'))if(/短[评評][规規][则則]|查看[账帳戶户]+[状狀][态態]/.test(text(n)))n.classList.add('jp-rule');
             if(remove){
                 const del=add('删除看法',()=>{
+                    if(bar.querySelector('.jp-warning')){dismiss();return;}
                     const msg=document.createElement('div');msg.className='jp-warning';
+                    msg.setAttribute('role','alertdialog');msg.setAttribute('aria-label','确认删除看法');
                     msg.textContent='删除后，标记、评分和短评将一并移除。';
-                    bar.replaceChildren(msg);
-                    add('取消',()=>bar.replaceChildren(...modeButtons,del)).focus();
+                    const actions=document.createElement('footer');
+                    msg.append(actions);bar.append(msg);del.setAttribute('aria-expanded','true');
+                    add('取消',()=>{dismiss();del.focus();},actions).focus();
                     add('确认删除',()=>{
                         remove.removeAttribute('data-confirm');remove.removeAttribute('data-turbo-confirm');
                         watchSave(remove,modal);remove.click();
                         modal.querySelector('.modal-card-head .delete,.modal-close,.modal-background')?.click();
-                    }).className='jp-erase';
+                    },actions).className='jp-erase';
                 });del.className='jp-erase';
+                const dismiss=()=>{
+                    bar.querySelector('.jp-warning')?.remove();
+                    del.setAttribute('aria-expanded','false');
+                };
+                dismiss();
+                const opts={capture:true,signal:controller.signal};
+                modal.addEventListener('pointerdown',e=>{
+                    if(!del.contains(e.target) && !e.target.closest('.jp-warning'))dismiss();
+                },opts);
+                modal.addEventListener('keydown',e=>{
+                    if(e.key==='Escape' && bar.querySelector('.jp-warning')){
+                        e.stopPropagation();e.preventDefault();dismiss();del.focus();
+                    }
+                },opts);
             }
             form.prepend(bar);
-            form.jpBeforeSave?.abort();
-            const controller=new AbortController();form.jpBeforeSave=controller;
             form.addEventListener('click',e=>{
                 const save=e.target.closest('button,input,.button');
                 if(save && /^(保存|儲存|Save)$/i.test(save.value || text(save)))watchSave(form,modal);
