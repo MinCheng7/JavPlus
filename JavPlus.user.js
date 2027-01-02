@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build33)
+// @version      1.6.0(build34)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build33) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build34) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -502,7 +502,7 @@
         }
         for(const b of buttons){
             b.classList.add('sky-sort-btn');
-            b.style.setProperty('border-left','1px solid var(--jp-line,#dbdbdb)','important');
+            b.style.setProperty('border-left-width','1px','important');
             b.setAttribute('data-jp-flat-sort','');
         }
         strip.append(...buttons,rating);
@@ -1135,11 +1135,34 @@
         document.addEventListener('load',e=>{if(e.target instanceof HTMLImageElement)fitCover(e.target);},true);
         document.querySelectorAll('.movie-list .item img').forEach(fitCover);
         injectEarly(`
-            html body .movie-list .item :is(.cover,.video-cover,.cover picture,.video-cover picture,.cover img,.video-cover img){background-color:#eceef1!important}
+            html body .movie-list .item :is(.cover,.video-cover,.cover picture,.video-cover picture,.cover img,.video-cover img){background-color:#c8d3df!important}
             html body .movie-list .item :is(.cover,.video-cover) img.jp-fill-wide,html body .movie-list .item img.jp-fill-wide{object-fit:cover!important;object-position:center!important}
         `);
         // 首页两种模式共用，动态插入的卡片也由 CSS 接管。
         if(/^\/(?:search\/?)?$/.test(location.pathname))injectEarly(`
+            html body :is(.jp-weekly,.movie-list.cols-5:not(.cols-4):not(#waterfall)) .item{
+                background:#fff!important;border-radius:10px!important
+            }
+            html body :is(.jp-weekly,.movie-list.cols-5:not(.cols-4):not(#waterfall)) .item :is(.video-title,.score){
+                padding-inline:10px!important;box-sizing:border-box!important;max-width:100%
+            }
+            html body :is(.jp-weekly,.movie-list.cols-5:not(.cols-4):not(#waterfall)) .item .video-title{margin-top:8px!important}
+            html body :is(.jp-weekly,.movie-list.cols-5:not(.cols-4):not(#waterfall)) .item .score{padding-bottom:9px!important;height:auto!important}
+            html body :is(.tabs.jp-sort-host,.tabs.jp-primary){background:white;border-radius:11px;padding:6px 8px!important;box-sizing:border-box;align-items:center!important}
+            html body .tabs.jp-sort-host>.jp-sort-strip{--jp-height:34px!important}
+            html body .tabs.jp-sort-host>.jp-sort-strip>a.sky-sort-btn:not(.is-selected,.is-info,.is-primary):not(:hover),
+            html body .tabs.jp-sort-host>.jp-sort-strip>.jp-rating-set>div,
+            html body .toolbar .buttons .button:not(.is-selected,.is-primary,.is-info,:hover){
+                border-color:#d8dfe7!important
+            }
+            html body .tabs.jp-sort-host>.jp-sort-strip :is(a.sky-sort-btn,a[data-jp-rating],div:has(>#jp-min-enabled)),
+            html body .toolbar .buttons .button{transition:background-color .14s ease,color .14s ease}
+            html body .toolbar .buttons{align-items:center;row-gap:6px!important}
+            html body .toolbar .buttons .button{min-height:29px!important;padding-inline:10px!important;margin-block:0!important}
+            html body .tabs.jp-sort-host #jp-filter-toggle{border-color:#d8dfe7!important;margin-inline:4px!important}
+            @media(min-width:1000px){
+                html body .tabs.jp-sort-host>ul>li>a{height:34px!important;padding-inline:12px!important}
+            }
             html body :is(.movie-list,#waterfall) .item,
             html body :is(.movie-list,#waterfall) .item>a.box{border-radius:10px!important}
             html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover,.cover img,.cover video,.video-cover img,.video-cover video){
@@ -1155,7 +1178,7 @@
             html body :is(.tabs.is-boxed,.jp-primary,.main-tabs-wrap .tabs,.jp-sort-host) li:not(.is-active)>a:hover{
                 background:rgba(125,135,150,.13)
             }
-            html body .tabs.jp-sort-host>.jp-sort-strip{gap:4px!important}
+            html body .tabs.jp-sort-host>.jp-sort-strip{gap:5px!important}
             html body .tabs.jp-sort-host>.jp-sort-strip>a.sky-sort-btn,
             html body .tabs.jp-sort-host>.jp-sort-strip .jp-rating-set>div{
                 border-radius:7px!important;border-left:1px solid var(--jp-line)!important
@@ -6095,8 +6118,11 @@
                             body.jp-normal-detail :is(#tabs-container,#magnets,#reviews,#lists){border-radius:12px!important;clip-path:inset(0 round 12px);box-sizing:border-box!important}
                             body.jp-normal-detail :is(#magnets,#reviews,#lists){scrollbar-width:thin;scrollbar-color:#b5bdc7 transparent;overscroll-behavior-y:auto!important;overflow-x:hidden!important}
                             body.jp-normal-detail .jp-cover-surface{border-radius:12px!important;clip-path:inset(0 round 12px)}
-                            body.jp-normal-detail .jp-detail-tabs{margin-top:12px!important;background:white!important;border-radius:12px!important;padding:12px!important;box-sizing:border-box!important}
+                            body.jp-normal-detail .jp-detail-tabs{position:relative;left:var(--jp-offset,0px);margin-top:12px!important;background:white!important;border-radius:12px!important;padding:12px!important;box-sizing:border-box!important}
                             body.jp-normal-detail .jp-detail-tabs :is(#reviews,#lists,#magnets){background:#f5f5f5!important}
+                            body.jp-normal-detail .jp-detail-tabs>.column{padding:0!important;min-width:0}
+                            .jp-normal-detail .sky-related-grid :is(.video-title,.score){padding-inline:6px!important;box-sizing:border-box}
+                            .jp-normal-detail .sky-related-grid .score{padding-bottom:6px!important}
                             body.jp-normal-detail .jp-detail-tabs :is(.sky-magnet-item,.jp-review,.jp-list-card):not(:hover){background:white!important}
                             @media(min-width:1251px){body.jp-normal-detail .sky-side-col{width:calc(33% - 20px)!important}}
                             body.jp-normal-detail .sky-detail-columns{margin-bottom:0!important}
@@ -6126,7 +6152,18 @@
                                 surface=el;
                                 if(!el.classList.contains('jp-cover-surface'))el.classList.add('jp-cover-surface');
                             }
-                            const top=surface.getBoundingClientRect().top+window.scrollY;
+                            const bounds=surface.getBoundingClientRect();
+                            const host=document.getElementById('tabs-container')?.closest('.jp-detail-tabs');
+                            if(host && !host.contains(row) && bounds.width){
+                                // 使用封面白卡的边界，抵消 columns 负边距及外层 padding。
+                                host.style.setProperty('width',bounds.width+'px','important');
+                                host.style.setProperty('max-width',bounds.width+'px','important');
+                                host.style.setProperty('margin-inline','0','important');
+                                const shift=parseFloat(host.style.getPropertyValue('--jp-offset')) || 0;
+                                const dx=bounds.left-host.getBoundingClientRect().left;
+                                if(Math.abs(dx)>0.1)host.style.setProperty('--jp-offset',(shift+dx)+'px');
+                            }
+                            const top=bounds.top+window.scrollY;
                             if(wide.matches && side.style.top!==top+'px')side.style.top=top+'px';
                             const cards=[...side.children].filter(el=>el.getClientRects().length && el.getBoundingClientRect().height>0);
                             const last=cards.filter(el=>el.matches('.jp-related-box,.sky-stills-wrap') || el.querySelector('img')).at(-1) || cards.at(-1);
@@ -6140,7 +6177,9 @@
                                     continue;
                                 }
                                 if(!pane.getClientRects().length)continue;
-                                const height=bottom-pane.getBoundingClientRect().top-(pane.closest('.jp-detail-tabs')?12:0);
+                                const paneRect=pane.getBoundingClientRect();
+                                const tail=host?.contains(pane)?Math.max(0,host.getBoundingClientRect().bottom-paneRect.bottom):0;
+                                const height=bottom-paneRect.top-tail;
                                 if(height<160){
                                     pane.style.removeProperty('height');
                                     pane.style.removeProperty('overflow-y');
@@ -6152,7 +6191,7 @@
                         }
                         function schedulePanels(){if(!frame)frame=requestAnimationFrame(alignPanels);}
                         const observer=new ResizeObserver(schedulePanels);
-                        for(const el of [side,$detail[0],document.querySelector('.jp-detail-tabs .tabs')])if(el)observer.observe(el);
+                        for(const el of [side,$detail[0],document.querySelector('.jp-detail-tabs .tabs'),document.querySelector('.jp-detail-tabs')])if(el)observer.observe(el);
                         const changes=new MutationObserver(schedulePanels);
                         for(const el of [side,document.getElementById('tabs-container')])if(el)changes.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
                         window.addEventListener('resize',schedulePanels);
@@ -6164,6 +6203,7 @@
                     // 主内容限宽靠左：对容器及页面上所有.container的直属区块内联限宽，
                     // 搜索/热搜区块保持整行。内联!important避免被站点样式覆盖。
                     let limitWidth = (el) => {
+                        if(!skySimple && el.classList.contains('jp-detail-tabs'))return;
                         if(skySimple && (el.classList.contains('jp-simple-main') || el.closest('.sky-side-col')))return;
                         el.style.setProperty("width", "calc(67% - 11px)", "important");
                         el.style.setProperty("max-width", "calc(67% - 11px)", "important");
