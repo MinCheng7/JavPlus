@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build53)
+// @version      1.6.0(build54)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build53) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build54) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     // 页面内自定义滚动条：顶部不超过黑色导航栏，隐藏原生滚动条。
@@ -1427,6 +1427,15 @@
         // JavDB 大封面列表：保留原有卡片类名，兼容排序及瀑布流续载。
         injectEarly(`
             @media (min-width:1200px) {
+                body .movie-list.cols-5:not(.cols-4):not(#waterfall){
+                    display:grid;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+                    gap:${gap+6}px ${gap}px!important;margin-inline:0!important
+                }
+                body .movie-list.cols-5:not(.cols-4):not(#waterfall) > .item{
+                    width:auto!important;max-width:none!important;min-width:0;margin:0!important;padding:0!important
+                }
+                body .movie-list.cols-5:not(.cols-4):not(#waterfall)::before,
+                body .movie-list.cols-5:not(.cols-4):not(#waterfall)::after{content:none!important}
                 body .movie-list.h.cols-4:is(.vcols-8,.vcols-5) {
                     display:grid!important;
                     grid-template-columns:repeat(5,minmax(0,1fr))!important;
@@ -2261,6 +2270,7 @@
             html:root:has(body.sky-javdb-detail .fancybox-container){background:#1e1e1e!important}
             body.sky-javdb-detail .jp-still-grid>*{aspect-ratio:3/2;min-width:0;min-height:0;overflow:hidden;border-radius:7px;position:relative}
             body.sky-javdb-detail .jp-still-grid>*>a{display:block;height:100%!important}
+            @media(min-width:1200px){body.sky-javdb-detail .sky-related-grid{--jp-related-gap:${Number(GM_getValue('jp_gap',8))}px}}
             body.sky-javdb-detail .sky-related-grid img{border-radius:7px}
             body.sky-javdb-detail .sky-related-grid .video-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
             @media(min-width:1251px){
@@ -3885,14 +3895,16 @@
             #more.open{grid-template-rows:1fr;opacity:1}
             #more>div{min-height:0;overflow:hidden}
             #more .url,#more .toggleRow label{
-                display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,42%);align-items:center;
-                gap:12px;margin:10px 6px;padding:0;white-space:normal;line-height:1.4
+                display:grid;grid-template-columns:minmax(0,1fr) minmax(0,46%);align-items:center;
+                gap:12px;margin:8px 0;padding:0;line-height:1.4
             }
-            #more .url span{width:auto;overflow-wrap:anywhere}
-            #more .url input{min-width:0;width:100%}
-            #more .toggleRow{display:block}
-            #more .toggleRow input{justify-self:start}
-            @media(max-width:360px){#more .url{grid-template-columns:1fr;gap:4px}}
+            #more .url input{width:100%;min-width:0;border-radius:7px}
+            #more .measure{position:relative;width:92px;max-width:100%;justify-self:end}
+            #more .measure input{padding-right:29px;text-align:center;font-variant-numeric:tabular-nums}
+            #more .measure small{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:#657084;pointer-events:none}
+            #more .toggleRow{display:block;width:100%;margin:0 0 12px;padding-bottom:4px;border-bottom:1px solid #e6e9ef}
+            #more .toggleRow input{justify-self:end}
+            @media(max-width:340px){#more .domain{grid-template-columns:1fr;gap:4px}}
 
             .save:hover{filter:brightness(.96)}
             @media(max-width:420px){form{padding-inline:12px}header{margin-inline:-12px}.row{gap:7px}.row b{width:68px}.dot{width:22px;height:22px}.pair,.fonts,.toggleRow{gap:8px}.pair label,.toggleRow label{padding:0;gap:4px}dialog{font-size:13px}}
@@ -3922,8 +3934,6 @@
             .pair,.fonts,.toggleRow{grid-template-columns:repeat(2,min(var(--right-col),calc(50% - 5px)));justify-content:space-between;gap:0}
             .fonts>div:first-child,.toggleRow label:first-child{padding-right:0}
             @media(max-width:305px){.pair,.fonts,.toggleRow{grid-template-columns:1fr;gap:8px}}
-            #more .toggleRow{display:block;width:auto;margin:10px 6px 6px}
-            #more .toggleRow label{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:0}
             @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
             </style>
             <dialog aria-labelledby="heading"><form>
@@ -3938,9 +3948,12 @@
             <div class="toggleRow"><label>JavDB<input role="switch" type="checkbox" id="db_simple"></label><label>JavBus<input role="switch" type="checkbox" id="bus_simple"></label></div>
             <button class="advanced" type="button" aria-expanded="false" aria-controls="more">高级设置</button>
             <div id="more" inert><div>
-            <label class="url"><span>JavDB 卡片圆角 (px)</span><input type="number" min="0" max="24" required id="jp_radius"></label>
-            <label class="url"><span>大屏卡片间距 (px)</span><input type="number" min="0" max="24" required id="jp_gap"></label>
-            <label class="url"><span>封面放大 (%)</span><input type="number" min="100" max="130" required id="jp_zoom"></label><div class="toggleRow"><label>JavDB每周推荐<input role="switch" type="checkbox" id="weekly_enabled"></label></div><label class="url"><span>JavDB域名</span><input id="javdb_url"></label><label class="url"><span>JavBus域名</span><input id="javbus_url"></label></div></div>
+            <label class="url"><span>JavDB 卡片圆角</span><span class="measure"><input type="number" min="0" max="24" required id="jp_radius"><small>px</small></span></label>
+            <label class="url"><span>大屏卡片间距</span><span class="measure"><input type="number" min="0" max="24" required id="jp_gap"><small>px</small></span></label>
+            <label class="url"><span>封面放大</span><span class="measure"><input type="number" min="100" max="130" required id="jp_zoom"><small>%</small></span></label>
+            <div class="toggleRow"><label>JavDB 每周推荐<input role="switch" type="checkbox" id="weekly_enabled"></label></div>
+            <label class="url domain"><span>JavDB 域名</span><input id="javdb_url"></label>
+            <label class="url domain"><span>JavBus 域名</span><input id="javbus_url"></label></div></div>
             <button class="save" type="submit">保存</button>
             </form></dialog>`;
             const q = selector => root.querySelector(selector);
@@ -6267,7 +6280,7 @@
                                 $grid[0].style.setProperty("grid-template-columns", "repeat(4,minmax(0,1fr))", "important");
                                 $grid[0].style.setProperty("width", "100%", "important");
                                 $grid[0].style.setProperty("box-sizing", "border-box", "important");
-                                $grid[0].style.setProperty("gap", "8px", "important");
+                                $grid[0].style.setProperty("gap", "var(--jp-related-gap,8px)", "important");
                                 $grid[0].style.setProperty("align-items", "start", "important");
                                 $grid[0].style.setProperty("padding", "10px", "important");
                                 $grid[0].style.setProperty("background", "#fff", "important");
