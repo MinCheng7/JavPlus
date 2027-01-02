@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build17)
+// @version      1.6.0(build18)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build17) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build18) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1842,7 +1842,7 @@
             .jp-meta .jp-actions>.jp-act{flex:1 1 calc(50% - 3px)!important;min-width:0;margin:0!important;box-sizing:border-box}
             .jp-meta .jp-actions>.jp-act.jp-store{flex-basis:100%!important}
             .jp-meta .jp-wide-action{width:100%!important;box-sizing:border-box!important}
-            body .sky-info-column .jp-choice:is(a,button,.button,[role=button]):not([hidden]):not(.is-hidden){
+            body .sky-info-column .jp-choice:not(.jp-request):is(a,button,.button,[role=button]):not([hidden]):not(.is-hidden){
                 display:flex!important;align-items:center;justify-content:center;gap:4px;
                 box-sizing:border-box!important;height:32px!important;width:100%!important;min-width:0!important;
                 padding:0 3px!important;border:0!important;border-radius:6px!important;margin:0!important;
@@ -1850,7 +1850,7 @@
                 font:500 13px/1.2 system-ui,sans-serif!important;white-space:nowrap;
                 transition:filter .15s
             }
-            body .sky-info-column .jp-choice.jp-choice:is(.jp-request,.jp-picked,.is-active,.is-selected,.is-primary,.is-success,.active,[aria-pressed=true]):not([hidden]):not(.is-hidden){
+            body .sky-info-column .jp-choice.jp-choice:not(.jp-request):is(.jp-picked,.is-active,.is-selected,.is-primary,.is-success,.active,[aria-pressed=true]):not([hidden]):not(.is-hidden){
                 background:color-mix(in srgb,var(--jp-action-color) 15%,white)!important;
                 color:color-mix(in srgb,var(--jp-action-color) 56%,#111)!important
             }
@@ -1862,7 +1862,6 @@
             .jp-meta .jp-choice.jp-want::before{content:"♡"}
             .jp-meta .jp-choice.jp-want:is(.jp-picked,.active,.is-active,.is-selected,[aria-pressed=true])::before{content:"♥"}
             .jp-meta .jp-choice.jp-seen::before{content:"✓"}
-            .jp-meta .jp-request :is(.tag,.badge,.count){background:transparent!important;color:inherit!important;font-size:12px!important;padding:0 2px!important}
             body .jp-meta .jp-edit{position:absolute!important;right:6px;top:6px;display:grid!important;place-items:center;
                 width:26px!important;height:26px!important;padding:0!important;margin:0!important;background:transparent!important;
                 color:#697380!important;border:none!important;font-size:0!important;box-shadow:none!important;z-index:2}
@@ -1892,13 +1891,9 @@
             body .sky-info-column .jp-action-row .jp-wide-action:has(.jp-request){
                 grid-column:1/-1!important;flex:1 0 100%!important;width:100%!important;max-width:none!important;min-width:0!important}
             body .jp-meta .jp-action-row .jp-request.jp-choice{
-                grid-column:1/-1!important;gap:7px!important;background-image:none!important;box-shadow:none!important}
-            body .jp-meta .jp-action-row .jp-request.jp-choice :is(.tag,.badge,.count,span:last-child){
-                position:static!important;transform:none!important;width:auto!important;min-width:0!important;
-                height:auto!important;margin:0!important;padding:0 3px!important;line-height:1.4!important;
-                background:transparent!important;color:inherit!important;font-variant-numeric:tabular-nums}
-            body .jp-meta .jp-action-row .jp-request.jp-choice.jp-picked.jp-request:not([hidden]):not(.is-hidden){
-                background:#e0f3eb!important;color:#217453!important}
+                display:flex!important;align-items:center;justify-content:center;grid-column:1/-1!important;
+                height:32px!important;box-sizing:border-box;margin:0!important;padding:0 4px!important;
+                border-radius:6px!important;gap:6px!important;white-space:nowrap}
             body .jp-meta .jp-review-row .jp-review-tool.jp-delete::after{
                 animation:none!important;transform:none!important;position:static!important;inset:auto!important;
                 width:auto!important;height:auto!important;border:0!important;margin:0!important;
@@ -1909,7 +1904,7 @@
             body .jp-meta .jp-review-tool:not(.jp-delete)::after{
                 content:""!important;width:18px;height:18px;background:currentColor;
                 mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' d='M5 3h14q2 0 2 2v11q0 2-2 2h-9l-6 4v-4q-1 0-1-2V5q0-2 2-2ZM7 8h10M7 12h7'/%3E%3C/svg%3E") center/contain no-repeat}
-            .jp-inline-stars{display:flex;grid-column:1/-1;flex:0 0 100%;justify-content:center;background:#f5f6f8;border-radius:7px}
+            .jp-inline-stars{display:flex;direction:ltr;flex-direction:row;grid-column:1/-1;flex:0 0 100%;justify-content:center;background:#f5f6f8;border-radius:7px}
             .jp-inline-stars button{flex:1;min-width:0;padding:3px 0;border:none;background:none;color:#b9c1cc;font:24px/1.4 system-ui;cursor:pointer}
             .jp-inline-stars button:is(:hover,:focus-visible),.jp-inline-stars button:has(~ button:is(:hover,:focus-visible)){color:#f5ac00}
             dialog.jp-correction{width:min(920px,94vw);max-height:90vh;padding:0;border:0;border-radius:14px;background:white;color:#253044;box-shadow:0 16px 60px #0004}
@@ -1969,7 +1964,15 @@
             const form=modal?.querySelector('textarea')?.form || modal?.querySelector('form');
             if(!form || form.querySelector('textarea')?.value.trim())return;
             const field=form.querySelector('input[type=hidden]:is([name*=score],[name*=rating],[name*=star])');
-            const stars=[...form.querySelectorAll('i[class*="star"],img[src*="star"],input[type=radio][name*=score]')];
+            const radios=[...form.querySelectorAll('input[type=radio]:is([name*=score],[name*=rating],[name*=star])')];
+            const stars=radios.length===5?radios:[...form.querySelectorAll('i[class*="star"],img[src*="star"]')];
+            // 优先按原生分值匹配。没有数值属性的五颗星在原站按 5→1 排列。
+            const byScore=new Map(stars.map(star=>{
+                const owner=star.closest('[data-score],[data-rating],[data-value]');
+                return [scoreValue(star.value || owner?.dataset.score || owner?.dataset.rating ||
+                    owner?.dataset.value || star.getAttribute('data-number')),star];
+            }));
+            const starFor=n=>byScore.size===5 && !byScore.has(null)?byScore.get(n):stars[5-n];
             const save=form.querySelector('input[type=submit],button[type=submit]') ||
                 [...form.querySelectorAll('button,.button')].find(n=>/^(保存|儲存|Save)$/.test(text(n)));
             if(!save || (!field && stars.length!==5))return;
@@ -1985,10 +1988,11 @@
                 const star=document.createElement('button');
                 star.type='button';star.textContent='★';star.setAttribute('aria-label',i+' 星');
                 star.onclick=()=>{
-                    if(field){
+                    if(stars.length===5)starFor(i).click();
+                    if(field && Number(field.value)!==i){
                         field.value=String(i);
                         field.dispatchEvent(new Event('change',{bubbles:true}));
-                    }else stars[i-1].click();
+                    }
                     if(save.disabled || !form.checkValidity()){row.title='评分未保存，请重试';return;}
                     submittedScore=i;
                     close();
