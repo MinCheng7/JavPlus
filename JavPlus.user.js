@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build28)
+// @version      1.6.0(build29)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build28) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build29) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1814,6 +1814,13 @@
             #reviews .jp-preview-stars{display:flex;height:14px;margin:4px 0 8px;gap:1px}
             #reviews .jp-preview-stars i{width:14px;background:#999}
             body #jp-simple-stills>div>button{border-radius:8px!important}
+            #reviews.jp-seeking .jp-own-preview{visibility:hidden;min-height:90px}
+            body.sky-javdb-detail .sky-side-col :is(#tabs-container,#reviews,#lists,#magnets,.tabs,.tabs ul,.tabs li,.tabs li a){border:0!important;box-shadow:none!important}
+            body.sky-javdb-detail .sky-side-col :is(#reviews,#lists,#magnets,#tabs-container,#reviews .video-panel,#lists .video-panel){border-radius:0 0 12px 12px!important}
+            body.sky-javdb-detail .sky-side-col .tabs{margin-bottom:8px!important}
+            body.sky-javdb-detail .sky-side-col .tabs ul{gap:6px;padding:0!important}
+            body.sky-javdb-detail .sky-side-col .tabs li a{border-radius:8px!important;margin:0!important;padding:6px clamp(8px,1vw,15px)!important;white-space:nowrap}
+            body.sky-javdb-detail .sky-side-col .tabs li:not(.is-active) a:not(.is-active):hover{background:#edf0f4!important;color:#333!important}
             #reviews .jp-own-preview{padding:12px;background:white;border:1px solid #e6e8eb;border-radius:10px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
             .sky-info-column .jp-meta,.sky-info-column.jp-meta{position:relative}
             .jp-meta .panel-block{min-width:0;padding:8px 10px!important;line-height:1.5}
@@ -2513,6 +2520,58 @@
             }
             if(pos){frag.append(node.data.slice(pos));node.replaceWith(frag)}
         }
+    }
+    // 本人短评可能在后续分页。自动定位与手动滚动共用请求和分页游标。
+    function jpReviewPager(rev){
+        if(rev.jpPager)return rev.jpPager;
+        let loading=false,scheduled=false;
+        const attempted=new Set();
+        const schedule=()=>{
+            if(scheduled)return;
+            scheduled=true;
+            requestAnimationFrame(()=>{scheduled=false;load(true);});
+        };
+        async function load(auto=false){
+            if(loading || !rev.isConnected || !rev.clientHeight)return;
+            const btn=rev.querySelector('a.pagination-next[href]');
+            const preview=rev.querySelector('.jp-own-preview');
+            const url=btn?.href;
+            if(!url || new URL(url).origin!==location.origin)return;
+            const seek=preview && !attempted.has(url) && attempted.size<8;
+            if(!seek && (auto===true || rev.scrollTop+rev.clientHeight<rev.scrollHeight-300))return;
+            if(seek)attempted.add(url);
+            loading=true;
+            const delayed=seek && rev.jpOwnText===undefined;
+            if(delayed)rev.classList.add('jp-seeking');
+            const timer=setTimeout(()=>rev.classList.remove('jp-seeking'),1500);
+            try{
+                const res=await fetch(url,{headers:{'X-Requested-With':'XMLHttpRequest'},signal:AbortSignal.timeout(10000)});
+                if(!res.ok)return;
+                const doc=new DOMParser().parseFromString(await res.text(),'text/html');
+                if(!rev.contains(btn) || btn.href!==url)return;
+                const src=doc.querySelector('#reviews') || doc.body;
+                const dest=rev.querySelector('article'),art=src.querySelector('article');
+                const anchor=btn.closest('nav') || btn;
+                const nodes=[...(art && dest?art:src).children].filter(e=>!e.matches('script,nav,.pagination,a.pagination-next') && !e.querySelector('a.pagination-next'));
+                if(!nodes.length || (!art && !src.querySelector('.review-item,.media,.review,.comment-item,[data-review-id]')))return;
+                const fragment=document.createDocumentFragment();
+                nodes.forEach(e=>fragment.append(document.importNode(e,true)));
+                if(art && dest)dest.append(fragment);else anchor.before(fragment);
+                const next=src.querySelector('a.pagination-next[href]');
+                const href=next && new URL(next.getAttribute('href'),res.url || url).href;
+                if(href && href!==url)btn.href=href;else anchor.remove();
+                rev.dispatchEvent(new Event('jp-refresh-own'));
+            }catch(err){console.warn('[JavPlus] 短评分页加载失败',err);}
+            finally{
+                clearTimeout(timer);
+                rev.classList.remove('jp-seeking');
+                loading=false;
+            }
+        }
+        new MutationObserver(schedule).observe(rev,{subtree:true,childList:true});
+        new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))schedule();}).observe(rev);
+        schedule();
+        return rev.jpPager=load;
     }
     function jpSetupReviews(panel) {
         if(panel.dataset.jpReviews) return;
@@ -5853,16 +5912,16 @@
                             window.addEventListener('resize',scheduleFit);
                             window.addEventListener('load',scheduleFit,{once:true});
                             scheduleFit();
-                            ["reviews","lists"].forEach(id => { let rev = document.getElementById(id); if (rev) { let loading = false; if (id === "reviews") jpSetupReviews(rev); let loadMore = id === "lists" ? jpSetupLists(rev) : async () => { if (loading || rev.scrollTop + rev.clientHeight < rev.scrollHeight - 300) return; let btn = rev.querySelector("a.pagination-next"); if (!btn) return; loading = true; try { let html = await (await fetch(btn.href, {headers: {"X-Requested-With": "XMLHttpRequest"}})).text(); let doc = new DOMParser().parseFromString(html, "text/html"); let src = doc.querySelector("#" + id) || doc.body; let anchor = btn.closest("nav") || btn; let curArt = rev.querySelector("article"); let srcArt = src.querySelector("article"); if (curArt && srcArt) { [...srcArt.children].forEach(e => curArt.appendChild(document.importNode(e, true))); } else { [...src.children].filter(e => !e.querySelector("a.pagination-next") && !e.classList.contains("pagination")).forEach(e => rev.insertBefore(document.importNode(e, true), anchor)); } let next = src.querySelector("a.pagination-next"); if (next) btn.href = next.href; else anchor.remove(); } catch (e) {} loading = false; }; rev.addEventListener("scroll", loadMore); setInterval(() => { if (rev.offsetParent) loadMore(); }, 1000); } });
+                            ["reviews","lists"].forEach(id => { let rev = document.getElementById(id); if (rev) { let loading = false; if (id === "reviews") jpSetupReviews(rev); let loadMore = id === "lists" ? jpSetupLists(rev) : jpReviewPager(rev); rev.addEventListener("scroll", loadMore); setInterval(() => { if (rev.offsetParent) loadMore(); }, 1000); } });
 
 
                             GM_addStyle("html{overflow-y:auto!important;}body.sky-javdb-detail{overflow-y:visible!important;}.sky-side-col{overflow:hidden!important;}.sky-side-col [data-controller='movie-tab'],.sky-side-col .column{height:100%!important;width:100%!important;max-width:100%!important;display:flex!important;flex-direction:column!important;}#tabs-container{flex:1!important;min-height:0!important;display:flex!important;flex-direction:column!important;}#magnets,#reviews,#lists{overflow-y:auto!important;flex:1!important;min-height:0!important;width:100%!important;max-width:100%!important;}#magnets-content,.sky-magnet-grid{width:100%!important;max-width:100%!important;}.sky-side-col *{max-width:100%!important;}.sky-side-col .column{padding-right:0!important;}#magnets .video-panel,#magnets .message-body{width:100%!important;max-width:100%!important;box-sizing:border-box!important;}#magnets{background:#f5f5f5!important;}#magnets .video-panel{background:transparent!important;}#magnets,#reviews,#lists{margin-right:-12px!important;padding-right:0!important;box-sizing:border-box!important;}");
                             // 简洁模式下先用完整宽度测量，避免滚动条挤窄卡片造成额外换行。
                             GM_addStyle(`
                                 @media(min-width:1251px){
-                                    .sky-side-col #magnets{
-                                        flex:0 0 var(--jp-magnet-height,auto)!important;
-                                        height:var(--jp-magnet-height,auto)!important;
+                                    .sky-side-col :is(#magnets,#reviews,#lists){
+                                        flex:0 0 var(--jp-pane-height,auto)!important;
+                                        height:var(--jp-pane-height,auto)!important;
                                         overflow-x:hidden!important;scrollbar-gutter:auto!important;
                                         padding-bottom:0!important; margin-bottom:0!important;
                                     }
@@ -5884,7 +5943,7 @@
                                 resize.observe(side);
                                 function check() {
                                     frame = 0;
-                                    const p = side.querySelector('#magnets');
+                                    const p = [...side.querySelectorAll('#magnets,#reviews,#lists')].find(el=>el.getClientRects().length);
                                     const c = p?.querySelector('#magnets-content');
                                     if (panel !== p || content !== c) {
                                         if (panel) resize.unobserve(panel);
@@ -5897,15 +5956,16 @@
                                     if (!p || !p.clientHeight) return;
                                     if (!matchMedia('(min-width:1251px)').matches) {
                                         p.removeAttribute('data-jp-fit');
-                                        p.style.removeProperty('--jp-magnet-height');
+                                        p.style.removeProperty('--jp-pane-height');
                                         return;
                                     }
                                     const outer=side.getBoundingClientRect(), inner=p.getBoundingClientRect();
                                     const inset=Math.max(0,inner.left-outer.left);
                                     const height=Math.round(outer.bottom-inner.top-inset);
-                                    if(height>100 && p.style.getPropertyValue('--jp-magnet-height')!==height+'px'){
-                                        p.style.setProperty('--jp-magnet-height',height+'px');
+                                    if(height>100 && p.style.getPropertyValue('--jp-pane-height')!==height+'px'){
+                                        p.style.setProperty('--jp-pane-height',height+'px');
                                     }
+                                    if(p.id!=='magnets')return;
                                     const top = p.scrollTop;
                                     p.setAttribute('data-jp-fit','');
                                     const fits = p.scrollHeight <= p.clientHeight + 1;
@@ -5923,7 +5983,7 @@
 
                                                     }
                     } else {
-                        ["reviews","lists"].forEach(idn => { let rev = document.getElementById(idn); if (!rev) return; let loading = false, sized = false; if (idn === "reviews") jpSetupReviews(rev); let loadMore = idn === "lists" ? jpSetupLists(rev) : async () => { if (loading || rev.scrollTop + rev.clientHeight < rev.scrollHeight - 300) return; let btn = rev.querySelector("a.pagination-next"); if (!btn) return; loading = true; try { let html = await (await fetch(btn.href, {headers: {"X-Requested-With": "XMLHttpRequest"}})).text(); let doc = new DOMParser().parseFromString(html, "text/html"); let src = doc.querySelector("#" + idn) || doc.body; let anchor = btn.closest("nav") || btn; let curArt = rev.querySelector("article"); let srcArt = src.querySelector("article"); if (curArt && srcArt) { [...srcArt.children].forEach(e => curArt.appendChild(document.importNode(e, true))); } let next = src.querySelector("a.pagination-next"); if (next) btn.href = next.href; else anchor.remove(); } catch (e) {} loading = false; }; rev.addEventListener("scroll", loadMore); GM_addStyle(".video-detail > .columns:not([data-controller]):not(.sky-detail-columns):not(:has(img.video-cover)){height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}"); GM_addStyle(".sky-cover-column img.video-cover{max-height:calc(100vh - 400px)!important;}body.sky-javdb-detail section.section{padding-bottom:16px!important;}#magnets,#reviews,#lists{background:#f5f5f5!important;}#magnets .video-panel,#reviews .video-panel,#lists .video-panel{background:transparent!important;}"); let sizePanels = () => { let side3 = document.querySelector(".sky-side-col"); let tabs3 = document.querySelector(".tabs"); if (side3 && tabs3) { let hh3 = side3.getBoundingClientRect().bottom - 20 - tabs3.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id3 => { let p3 = document.getElementById(id3); if (p3 && hh3 > 100) { p3.style.setProperty("height", hh3 + "px", "important"); p3.style.setProperty("overflow-y", "auto", "important"); } }); } }; sizePanels(); requestAnimationFrame(sizePanels); let sizeN = 0; let sizeTimer = setInterval(() => { sizePanels(); if (++sizeN > 30) clearInterval(sizeTimer); }, 100); setInterval(() => { if (!rev.offsetParent) return; if (!sized) { let art = rev.querySelector("article"); let kids = art ? [...art.children].filter(e => e.getBoundingClientRect().height > 0) : []; if (kids.length > 1) { let side = document.querySelector(".sky-side-col"); let h = side ? side.getBoundingClientRect().bottom - rev.getBoundingClientRect().top : kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top; if (h > 100) { rev.style.setProperty("height", h + "px", "important"); rev.style.setProperty("overflow-y", "auto", "important"); sized = true; } } } loadMore(); let side2 = document.querySelector(".sky-side-col"); let tabs = document.querySelector(".tabs"); if (side2 && tabs) { let hh = side2.getBoundingClientRect().bottom - 20 - tabs.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id2 => { let p = document.getElementById(id2); if (p && hh > 100) { p.style.setProperty("height", hh + "px", "important"); p.style.setProperty("overflow-y", "auto", "important"); } }); } }, 1000); });
+                        ["reviews","lists"].forEach(idn => { let rev = document.getElementById(idn); if (!rev) return; let loading = false, sized = false; if (idn === "reviews") jpSetupReviews(rev); let loadMore = idn === "lists" ? jpSetupLists(rev) : jpReviewPager(rev); rev.addEventListener("scroll", loadMore); GM_addStyle(".video-detail > .columns:not([data-controller]):not(.sky-detail-columns):not(:has(img.video-cover)){height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}"); GM_addStyle(".sky-cover-column img.video-cover{max-height:calc(100vh - 400px)!important;}body.sky-javdb-detail section.section{padding-bottom:16px!important;}#magnets,#reviews,#lists{background:#f5f5f5!important;}#magnets .video-panel,#reviews .video-panel,#lists .video-panel{background:transparent!important;}"); let sizePanels = () => { let side3 = document.querySelector(".sky-side-col"); let tabs3 = document.querySelector(".tabs"); if (side3 && tabs3) { let hh3 = side3.getBoundingClientRect().bottom - 20 - tabs3.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id3 => { let p3 = document.getElementById(id3); if (p3 && hh3 > 100) { p3.style.setProperty("height", hh3 + "px", "important"); p3.style.setProperty("overflow-y", "auto", "important"); } }); } }; sizePanels(); requestAnimationFrame(sizePanels); let sizeN = 0; let sizeTimer = setInterval(() => { sizePanels(); if (++sizeN > 30) clearInterval(sizeTimer); }, 100); setInterval(() => { if (!rev.offsetParent) return; if (!sized) { let art = rev.querySelector("article"); let kids = art ? [...art.children].filter(e => e.getBoundingClientRect().height > 0) : []; if (kids.length > 1) { let side = document.querySelector(".sky-side-col"); let h = side ? side.getBoundingClientRect().bottom - rev.getBoundingClientRect().top : kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top; if (h > 100) { rev.style.setProperty("height", h + "px", "important"); rev.style.setProperty("overflow-y", "auto", "important"); sized = true; } } } loadMore(); let side2 = document.querySelector(".sky-side-col"); let tabs = document.querySelector(".tabs"); if (side2 && tabs) { let hh = side2.getBoundingClientRect().bottom - 20 - tabs.getBoundingClientRect().bottom; ["magnets","reviews","lists"].forEach(id2 => { let p = document.getElementById(id2); if (p && hh > 100) { p.style.setProperty("height", hh + "px", "important"); p.style.setProperty("overflow-y", "auto", "important"); } }); } }, 1000); });
                         moveRelated();
                         [600, 1500, 3000].forEach(ms => setTimeout(moveRelated, ms));
                     }
