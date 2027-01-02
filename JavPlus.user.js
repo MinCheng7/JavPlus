@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build35)
+// @version      1.6.0(build36)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,11 +113,13 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build35) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build36) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if(jpDB){
         GM_addStyle(`
+            body :is(.jp-identify,.jp-editor) .modal-card{border-radius:14px!important;box-shadow:0 12px 44px #18283b35!important}
+            body :is(.jp-identify,.jp-editor) .modal-card-head .delete{border-radius:50%!important}
             html body .modal.jp-identify,html body .jp-identify .modal-background{background:transparent!important;backdrop-filter:none!important}
             html body .modal.jp-identify{position:fixed!important;inset:0!important;z-index:2147483646!important;align-items:center;justify-content:center}
             html body .jp-identify :is(.modal-card,.modal-content){
@@ -129,6 +131,11 @@
             html body .jp-identify .button{font-size:15px!important;border-radius:8px!important;padding:0 16px!important;height:38px!important}
             html body .jp-identify .delete{border-radius:50%!important}
         `);
+        document.addEventListener('keydown',e=>{
+            if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||document.querySelector('dialog[open]'))return;
+            const active=document.querySelector('.modal.is-active:is(.jp-editor,.jp-identify)');
+            active?.querySelector('.modal-card-head .delete,.modal-close,.modal-background')?.click();
+        });
         const markImageDialog=modal=>{
             if(modal?.matches('.modal:not(.jp-identify)') && /[图圖]片[识識][别別]|[识識][别別]演[员員]/.test(modal.textContent))
                 modal.classList.add('jp-identify');
@@ -1148,6 +1155,7 @@
             simpleNavObserver.observe(document,{childList:true,subtree:true,characterData:true});
             markSimpleCategories();
         }
+        const radius=Number(GM_getValue('jp_radius',10)),gap=Number(GM_getValue('jp_gap',8)),zoom=Number(GM_getValue('jp_zoom',104));
         const fitCover=img=>{
             if(!img.matches('.movie-list .item :is(img.cover,img.video-cover,.cover img,.video-cover img)') || !img.naturalHeight)return;
             img.classList.toggle('jp-fill-wide',img.naturalWidth/img.naturalHeight>1.48);
@@ -1159,16 +1167,62 @@
             html body .movie-list .item :is(.cover,.video-cover) img.jp-fill-wide,html body .movie-list .item img.jp-fill-wide{object-fit:cover!important;object-position:center!important}
         `);
         injectEarly(`
-            html body :is(.movie-list,#waterfall) .item:hover,
-            html body :is(.movie-list,#waterfall) .item:hover :is(a.box,a:has(.cover,.video-cover),.cover,.video-cover,picture){
-                overflow:visible!important;clip-path:none!important
+            html body :is(.movie-list,#waterfall) .item,
+            html body :is(.movie-list,#waterfall) .item > a.box{
+                border-radius:${radius}px!important;overflow:visible!important
             }
-            html body :is(.movie-list,#waterfall) .item:hover{z-index:5!important}
-            html body :is(.movie-list,#waterfall) .item:hover :is(.cover,.video-cover){position:relative;z-index:2}
+            html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover,picture,.cover img,.video-cover img,.cover video,.video-cover video){
+                border-radius:${radius}px ${radius}px 0 0!important;overflow:visible!important
+            }
+            html body :is(.movie-list,#waterfall) .item .jp-site-row{border-radius:0 0 ${radius}px ${radius}px}
+            html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover) :is(.tag,.jp-update-stamp){font-size:12px!important;border-radius:5px!important;opacity:.95}
+            @media(hover:hover) and (pointer:fine){
+                html body :is(.movie-list,#waterfall) .item:hover{z-index:5!important}
+                html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover):not(img){
+                    transform:none!important;scale:none!important;position:relative
+                }
+                html body :is(.movie-list,#waterfall) .item > a > img:is(.cover,.video-cover),
+                html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover) img{
+                    pointer-events:none!important;transform:none!important;scale:none!important;transition:transform .16s ease!important
+                }
+                html body :is(.movie-list,#waterfall) .item > a:hover > img:is(.cover,.video-cover),
+                html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover):hover img{
+                    transform:scale(${zoom/100})!important
+                }
+            }
+            html body .tabs.jp-sort-host:has(+.jp-filter-bar),html body .main-tabs-wrap:has(+.jp-filter-bar){
+                margin-bottom:0!important;border-radius:12px 12px 0 0!important;background:white
+            }
+            html body :is(.tabs.jp-sort-host,.main-tabs-wrap)+.jp-filter-bar{
+                margin-top:0!important;margin-bottom:12px!important;background:white;border-radius:0 0 12px 12px;padding:6px 10px 10px!important
+            }
             html body :is(.jp-filter-bar,.toolbar:has(.buttons)){padding-bottom:12px!important}
         `);
         if(location.pathname.startsWith('/users/'))injectEarly(`
-            html body .menu,html body .section .tabs{background:white;padding:10px;border-radius:12px}
+            html body .section :is(.menu,aside:has(.menu-list)),html body .section .tabs{background:white!important;padding:10px!important;border-radius:12px!important;box-sizing:border-box}
+            html body .section .menu .menu-list{position:static!important;width:auto!important}
+            html body .section .movie-list .item > :is(a,.box) > :last-child:not(.cover,.video-cover){border-radius:0 0 ${radius}px ${radius}px!important}
+            html body .section .movie-list .item > :is(a,.box) > .cover{border-radius:${radius}px ${radius}px 0 0!important}
+            @media(min-width:769px){
+                html body .section .column:has(> .menu){align-self:stretch!important;overflow:visible!important}
+                html body .section :is(.menu,aside:has(.menu-list)){
+                    position:sticky!important;top:var(--jp-user-top,64px)!important;left:auto!important;
+                    width:100%!important;max-height:calc(100dvh - var(--jp-user-top,64px) - 12px);
+                    overflow:auto;scrollbar-width:thin;transform:none!important;margin:0!important
+                }
+            }
+            html body .section .movie-list .item,html body .section .movie-list .item>:is(a,.box){
+                border-radius:${radius}px!important;background-color:white!important
+            }
+            html body .section .movie-list .item :is(.box,.meta,.tags,.video-title,.score):last-child{
+                border-bottom-left-radius:${radius}px!important;border-bottom-right-radius:${radius}px!important
+            }
+            @media(min-width:1200px){
+                html body .section .movie-list.cols-4:not(.vcols-8,.vcols-5){
+                    display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:${gap+6}px ${gap}px!important
+                }
+                html body .section .movie-list.cols-4:not(.vcols-8,.vcols-5)>.item{width:auto!important;margin:0!important;padding:0!important;min-width:0}
+            }
             html body .menu-list a,html body .section :is(.button,.tabs a,select){border-radius:7px!important}
             html body .menu-list a:hover{background:#eef1f5;color:#253349}
             html body .section .tabs ul{border:0!important;gap:5px;flex-wrap:wrap}
@@ -1180,6 +1234,21 @@
             html body .movie-list .item :is(.video-title,.score,.meta){padding-inline:9px;box-sizing:border-box}
             html body .movie-list .item .video-title{margin-top:7px}
         `);
+        const setupListUI=()=>{
+            if(location.pathname.startsWith('/users/')){
+                const nav=document.querySelector('nav.navbar,.navbar');
+                if(nav)new ResizeObserver(()=>document.documentElement.style.setProperty('--jp-user-top',(nav.offsetHeight+14)+'px')).observe(nav);
+            }
+            if(!document.querySelector('.movie-list') || document.getElementById('jp-return-top'))return;
+            const top=document.createElement('button');
+            top.id='jp-return-top';top.type='button';top.title='返回顶部';top.setAttribute('aria-label',top.title);
+            top.textContent='↑';
+            top.style.cssText='position:fixed;right:18px;bottom:24px;z-index:25;border:1px solid #ddd;background:white;color:#354253;border-radius:12px;width:40px;height:40px;box-shadow:0 3px 14px #20304020;cursor:pointer;font-size:21px';
+            top.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+            const sync=()=>{top.hidden=scrollY<innerHeight;};
+            sync();window.addEventListener('scroll',sync,{passive:true});document.body.append(top);
+        };
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupListUI,{once:true});else setupListUI();
         // 首页两种模式共用，动态插入的卡片也由 CSS 接管。
         if(/^\/(?:search\/?|users\/.*)?$/.test(location.pathname))injectEarly(`
             html body :is(.jp-weekly,.movie-list.cols-5:not(.cols-4):not(#waterfall)) .item{
@@ -1206,9 +1275,9 @@
                 html body .tabs.jp-sort-host>ul>li>a{height:34px!important;padding-inline:12px!important}
             }
             html body :is(.movie-list,#waterfall) .item,
-            html body :is(.movie-list,#waterfall) .item>a.box{border-radius:10px!important}
+            html body :is(.movie-list,#waterfall) .item>a.box{border-radius:${radius}px!important}
             html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover,.cover img,.cover video,.video-cover img,.video-cover video){
-                border-radius:9px 9px 0 0!important;overflow:hidden!important
+                border-radius:${radius}px ${radius}px 0 0!important;overflow:visible!important
             }
             html body :is(.movie-list,#waterfall) .item :is(.tag,.tags .button){border-radius:5px!important}
             html body :is(.tabs.is-boxed,.jp-primary,.main-tabs-wrap .tabs,.jp-sort-host) ul{
@@ -1279,7 +1348,7 @@
                     display:grid!important;
                     grid-template-columns:repeat(5,minmax(0,1fr))!important;
                     grid-auto-flow:row!important;
-                    gap:14px 6px!important;
+                    gap:${gap+6}px ${gap}px!important;
                 }
                 body .movie-list.h.cols-4:is(.vcols-8,.vcols-5)::before,
                 body .movie-list.h.cols-4:is(.vcols-8,.vcols-5)::after{content:none!important}
@@ -3612,7 +3681,10 @@
             <h3>简洁模式</h3>
             <div class="toggleRow"><label>JavDB<input role="switch" type="checkbox" id="db_simple"></label><label>JavBus<input role="switch" type="checkbox" id="bus_simple"></label></div>
             <button class="advanced" type="button" aria-expanded="false" aria-controls="more">高级设置</button>
-            <div id="more" inert><div><div class="toggleRow"><label>JavDB每周推荐<input role="switch" type="checkbox" id="weekly_enabled"></label></div><label class="url"><span>JavDB域名</span><input id="javdb_url"></label><label class="url"><span>JavBus域名</span><input id="javbus_url"></label></div></div>
+            <div id="more" inert><div>
+            <label class="url"><span>JavDB 卡片圆角 (px)</span><input type="number" min="0" max="24" required id="jp_radius"></label>
+            <label class="url"><span>大屏卡片间距 (px)</span><input type="number" min="0" max="24" required id="jp_gap"></label>
+            <label class="url"><span>封面放大 (%)</span><input type="number" min="100" max="130" required id="jp_zoom"></label><div class="toggleRow"><label>JavDB每周推荐<input role="switch" type="checkbox" id="weekly_enabled"></label></div><label class="url"><span>JavDB域名</span><input id="javdb_url"></label><label class="url"><span>JavBus域名</span><input id="javbus_url"></label></div></div>
             <button class="save" type="submit">保存</button>
             </form></dialog>`;
             const q = selector => root.querySelector(selector);
@@ -3621,7 +3693,7 @@
             let theme = (stored || '#2F80ED').toUpperCase();
             let enabled = !!get('theme_enabled',stored ? 1 : 0);
             let ink = get('theme_text_color','#FFFFFF').toUpperCase();
-            const fields = {flow_font:'默认',flow_size:14,flow_color:'#3273dc',flow_visited:'#8a8a8a',javdb_url:'javdb.com',javbus_url:'www.javbus.com'};
+            const fields = {jp_radius:10,jp_gap:8,jp_zoom:104,flow_font:'默认',flow_size:14,flow_color:'#3273dc',flow_visited:'#8a8a8a',javdb_url:'javdb.com',javbus_url:'www.javbus.com'};
             for(const [key,fallback] of Object.entries(fields)) q('#'+key).value = get(key,fallback);
             for(const key of ['db_simple','bus_simple']) q('#'+key).checked = !!get(key,0);
             q('#weekly_enabled').checked = !!get('weekly_enabled',1);
@@ -5796,6 +5868,26 @@
                     if (skySimple && $stills.length) { $stills.hide(); }
                     if (!skySimple && $stills.length) {
                         $stills.addClass('jp-still-grid');
+                        // 只预取临近视口的原图，原图解码成功再切换，保留预告片和灯箱入口。
+                        const upgrade=new IntersectionObserver(entries=>{
+                            for(const entry of entries){
+                                if(!entry.isIntersecting)continue;
+                                const img=entry.target;
+                                upgrade.unobserve(img);
+                                const full=img.closest('a[href]')?.href;
+                                if(!full || !/^https?:.*\.(jpe?g|webp|png|avif)(?:[?#]|$)/i.test(full) ||
+                                    full===img.currentSrc || img.closest('[class*="trailer"],[class*="preview-video"]'))continue;
+                                const probe=new Image();
+                                probe.fetchPriority='low';
+                                probe.src=full;
+                                probe.decode().then(()=>{
+                                    if(!img.isConnected || probe.naturalWidth<=img.naturalWidth)return;
+                                    img.removeAttribute('srcset');
+                                    img.src=full;
+                                }).catch(()=>{});
+                            }
+                        },{rootMargin:'160px'});
+                        $stills.find('img').each((_,img)=>upgrade.observe(img));
                         $stills[0].style.setProperty("display", "grid", "important");
                         $stills[0].style.setProperty("grid-template-columns", "1fr 1fr 1fr 1fr", "important");
                         $stills[0].style.setProperty("gap", "8px", "important");
@@ -7328,6 +7420,12 @@
             waterfall.prototype.fetchURL = function (url) {
                 console.log(`fetchUrl = ${url}`);
                 let status = 404;
+                const hint=this._isJavdbList?document.createElement('div'):null;
+                if(hint){
+                    hint.setAttribute('role','status');hint.textContent='正在加载更多影片…';
+                    hint.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:white;color:#465266;border-radius:10px;padding:8px 14px;box-shadow:0 2px 12px #19283b22;pointer-events:none;z-index:24';
+                    document.body.append(hint);
+                }
                 const fetchwithcookie = fetch(url, { credentials: 'same-origin' });
                 return fetchwithcookie.then(response => {
                         status = response.status;
@@ -7361,7 +7459,7 @@
                             nextURL,
                             elems
                         };
-                    });
+                    }).finally(()=>hint?.remove());
             };
             // 瀑布流脚本
             waterfall.prototype.fetchSync = function* (urli) {
