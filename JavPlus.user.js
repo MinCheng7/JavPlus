@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build43)
+// @version      1.6.0(build44)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,13 +113,13 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build43) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build44) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     // 页面内自定义滚动条：顶部不超过黑色导航栏，隐藏原生滚动条。
     if (jpDB) {
         GM_addStyle(`html{scrollbar-width:none!important}html::-webkit-scrollbar{display:none!important}
-        #jp-scrollbar{position:fixed;right:2px;width:12px;z-index:9998;background:transparent;border-radius:4px}
+        #jp-scrollbar{position:fixed;right:0;width:12px;z-index:1;background:transparent;border-radius:4px}
         #jp-scrollbar-thumb{position:absolute;left:0;width:100%;border-radius:4px;background:#9aa3ad;opacity:.75;cursor:pointer}
         #jp-scrollbar-thumb:hover{opacity:1}`);
         const setupBar=()=>{
