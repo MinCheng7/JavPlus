@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build41)
+// @version      1.6.0(build42)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,9 +113,51 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build41) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build42) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
+    // 页面内自定义滚动条：顶部不超过黑色导航栏，隐藏原生滚动条。
+    if (jpDB) {
+        GM_addStyle(`html{scrollbar-width:none!important}html::-webkit-scrollbar{display:none!important}
+        #jp-scrollbar{position:fixed;right:2px;width:8px;z-index:9998;background:transparent;border-radius:4px}
+        #jp-scrollbar-thumb{position:absolute;left:0;width:100%;border-radius:4px;background:#9aa3ad;opacity:.75;cursor:pointer}
+        #jp-scrollbar-thumb:hover{opacity:1}`);
+        const setupBar=()=>{
+            if(document.getElementById('jp-scrollbar'))return;
+            const nav=document.querySelector('.navbar');
+            const bar=document.createElement('div');bar.id='jp-scrollbar';
+            const thumb=document.createElement('div');thumb.id='jp-scrollbar-thumb';bar.append(thumb);
+            document.body.append(bar);
+            const update=()=>{
+                const top=nav?nav.getBoundingClientRect().bottom:0;
+                bar.style.top=Math.max(top,0)+'px';bar.style.bottom='0';
+                const track=bar.clientHeight,doc=document.documentElement;
+                const ratio=innerHeight/doc.scrollHeight;
+                bar.style.display=ratio>=1?'none':'block';
+                const h=Math.max(30,track*ratio);
+                thumb.style.height=h+'px';
+                thumb.style.top=((track-h)*(scrollY/Math.max(1,doc.scrollHeight-innerHeight)))+'px';
+            };
+            addEventListener('scroll',update,{passive:true});
+            addEventListener('resize',update);
+            new ResizeObserver(update).observe(document.documentElement);
+            let drag=null;
+            thumb.addEventListener('pointerdown',e=>{drag={y:e.clientY,scroll:scrollY};thumb.setPointerCapture(e.pointerId);e.preventDefault();});
+            thumb.addEventListener('pointermove',e=>{
+                if(!drag)return;
+                const doc=document.documentElement,track=bar.clientHeight-thumb.offsetHeight;
+                scrollTo(0,drag.scroll+(e.clientY-drag.y)/track*(doc.scrollHeight-innerHeight));
+            });
+            thumb.addEventListener('pointerup',()=>drag=null);
+            bar.addEventListener('pointerdown',e=>{
+                if(e.target!==bar)return;
+                const doc=document.documentElement,r=bar.getBoundingClientRect();
+                scrollTo({top:(e.clientY-r.top)/r.height*(doc.scrollHeight-innerHeight),behavior:'smooth'});
+            });
+            update();
+        };
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupBar,{once:true});else setupBar();
+    }
     if(jpDB){
         GM_addStyle(`
             body :is(.jp-identify,.jp-editor) .modal-card{border-radius:14px!important;box-shadow:0 12px 44px #18283b35!important}
