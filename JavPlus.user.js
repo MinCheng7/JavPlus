@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build18)
+// @version      1.6.0(build19)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build18) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build19) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1821,14 +1821,15 @@
             .jp-meta .jp-code .value,.jp-meta .jp-code a{font-weight:600!important}
             body .jp-meta .jp-code>.jp-edit{inset:50% 6px auto auto!important;transform:translateY(-50%)!important}
             body .jp-meta .jp-when{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
-                gap:4px!important;white-space:nowrap;font:inherit;font-size:12px!important;font-variant-numeric:tabular-nums;color:#626971}
+                gap:4px!important;white-space:nowrap}
             body .jp-meta .jp-when>*{width:auto!important;min-width:0!important;flex:none!important;margin:0!important;
-                padding:0!important;font-size:inherit!important;line-height:1.6!important;white-space:nowrap!important}
+                padding:0!important;font-size:inherit!important;line-height:inherit!important;white-space:nowrap!important}
             body .jp-meta .jp-when .jp-length{color:inherit;margin-left:auto!important}
             body .jp-meta .jp-when .jp-length:before{content:'';display:inline-block;height:1em;vertical-align:-.13em;
                 border-left:1px solid #d6d9de;margin-right:6px}
-            .jp-meta .jp-score{display:flex;align-items:center;flex-wrap:wrap;gap:3px;font-size:13px;padding-inline:8px!important}
-            .jp-meta .jp-score .value{font-size:12px;white-space:normal}
+            .jp-meta .jp-score{display:flex;align-items:center;flex-wrap:wrap;gap:3px}
+            body .jp-meta .jp-score :is(strong,.value){font-size:inherit!important;line-height:inherit!important}
+            .jp-meta .jp-score .value{white-space:normal;min-width:0}
             .jp-meta .jp-score .score-stars{white-space:nowrap;font-size:12px}
             .jp-meta .jp-tags{display:flex!important;align-items:flex-start!important;gap:5px;flex-wrap:wrap}
             .jp-meta .jp-tags>strong{flex:none;padding-top:2px}
