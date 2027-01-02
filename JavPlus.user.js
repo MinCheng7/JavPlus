@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build24)
+// @version      1.6.0(build25)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build24) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build25) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1673,7 +1673,7 @@
         document.body.append(strip,dialog);
         GM_addStyle(`
             #jp-simple-stills[hidden],#jp-simple-stills button[hidden],#jp-still-view:not([open]){display:none!important}
-            #jp-simple-stills{position:fixed;z-index:4;background:white;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:8px 12px;overflow:hidden}
+            #jp-simple-stills{margin:0!important;position:fixed;z-index:4;background:white;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:8px 12px;overflow:hidden}
             #jp-simple-stills>div{display:flex;gap:8px;flex:1;min-width:0;height:100%;overflow:auto hidden;scrollbar-width:none;scroll-snap-type:none;scroll-behavior:auto!important}
             #jp-simple-stills button,#jp-still-view button{border:none;border-radius:6px;cursor:pointer;padding:0;background:#eee;color:#333;font:26px/1 sans-serif;flex:none;width:30px;height:42px}
             #jp-simple-stills>div>button{width:auto;aspect-ratio:16/9;height:100%;scroll-snap-align:start;overflow:hidden}
@@ -1805,6 +1805,14 @@
         GM_addStyle(`
             body.sky-javdb-detail :is(.sky-detail-columns,.jp-simple-main,.sky-side-col,.sky-side-col>[data-controller],.video-detail,.video-panel,#tabs-container,#magnets,#reviews,#lists,.sky-cover-wrap),body #jp-simple-stills{border-radius:12px!important}
             body.sky-javdb-detail :is(img.video-cover,.sky-cover-wrap>a,.sky-cover-column a:has(img.video-cover)){border-radius:9px!important}
+            body.sky-javdb-detail .sky-detail-columns{background:white!important;border-radius:12px!important;clip-path:inset(0 round 12px)}
+            body.sky-javdb-detail :is(.jp-simple-main,.video-detail,.video-detail .column,.video-detail .video-panel,.video-detail .box):has(.sky-detail-columns):not(:has(.sky-side-col)){background:transparent!important}
+            body .jp-rating-picker{display:flex;gap:5px;margin:6px 0 16px;direction:ltr}
+            body .jp-rating-picker button{background:none!important;padding:0!important;border:0!important;width:36px;height:38px;cursor:pointer}
+            .jp-rating-picker button::before,#reviews .jp-preview-stars i{content:"";display:block;width:100%;height:100%;background:#bfc3c8;clip-path:polygon(50% 2%,65% 33%,99% 38%,74% 62%,80% 97%,50% 80%,20% 97%,26% 62%,1% 38%,35% 33%)}
+            .jp-rating-picker button.jp-lit::before,#reviews .jp-preview-stars i.jp-lit{background:#ffb800}
+            #reviews .jp-preview-stars{display:flex;height:14px;margin:4px 0 8px;gap:1px}
+            #reviews .jp-preview-stars i{width:14px;background:#999}
             body #jp-simple-stills>div>button{border-radius:8px!important}
             #reviews .jp-own-preview{padding:12px;background:white;border:1px solid #e6e8eb;border-radius:10px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
             .sky-info-column .jp-meta,.sky-info-column.jp-meta{position:relative}
@@ -2010,21 +2018,71 @@
                 const b=document.createElement('button');
                 b.type='button';b.textContent=label;b.onclick=fn;bar.append(b);return b;
             };
-            // 只同步初始提示，后续点星继续交给原站。
-            const syncHint=()=>{
-                const field=form.querySelector('input:is([type=hidden],:checked):is([name*=score],[name*=rating],[name*=star])');
-                const stars=form.querySelectorAll('.icon-star,.fa-star:not(.far),img[src*="star-on"],.star.is-active');
-                const n=Number(field?.value)||stars.length;
-                if(!Number.isInteger(n)||n<1||n>5)return;
+            const setupRating=()=>{
+                const prior=form.querySelector('.jp-rating-picker');
+                if(prior){prior.repaint();return;}
+                const fields=[...form.querySelectorAll('input:is([type=hidden],[type=radio]):is([name*=score],[name*=rating],[name*=star])')];
+                const choices=fields.filter(f=>f.type==='radio' && /^[1-5]$/.test(f.value));
+                const hidden=fields.find(f=>f.type==='hidden');
                 const walker=document.createTreeWalker(form,NodeFilter.SHOW_TEXT);
+                let hint;
                 while(walker.nextNode()){
-                    const node=walker.currentNode;
-                    if(!node.parentElement.closest('textarea,button') && /未[选選]/.test(node.data)){
-                        node.data=node.data.replace(/未[选選]/,['','很差','较差','一般','好','极好'][n]);break;
-                    }
+                    const n=walker.currentNode;
+                    if(!n.parentElement.closest('textarea,button,script') && /[点點][选選]星星/.test(n.data)){hint=n;break;}
                 }
+                if(!hint)return;
+                let title;
+                let line=hint.parentElement;
+                while(line.parentElement!==form && line.parentElement && /未选|未選|极好|極好/.test(line.parentElement.textContent) &&
+                    !line.parentElement.querySelector('input,textarea,button,svg,i,img,label,.star') && line.parentElement.textContent.trim().length<45)line=line.parentElement;
+                if(line!==form && !line.querySelector('input,textarea,button,svg,i,img,label,.star') && line.textContent.trim().length<45){
+                    line.style.setProperty('display','none','important');
+                    title=document.createElement('div');title.textContent='请选择评分：';line.before(title);
+                }else hint.data='请选择评分：';
+                const icons=[...form.querySelectorAll('[class*="icon-star"],[class*="star-"],[data-value="5"],[data-value="1"],.rating svg,.fa-star,.star,img[src*="star"],[data-score],.rating label,.stars label,label[for*="score"]')];
+                const targets=choices.length===5?choices.map(f=>f.labels?.[0] || f):icons;
+                if(!targets.length && hidden){
+                    const wrap=hidden.closest('.rating,.stars,.rate,.star-rating,[data-rating]') || form.querySelector('.rating,.stars,.rate,.star-rating,[data-rating]');
+                    if(wrap)targets.push(...wrap.children);
+                }
+                let group=targets[0]?.parentElement;
+                while(group && group!==form && !targets.every(t=>group.contains(t)))group=group.parentElement;
+                if(hidden && (!group || group===form || group.querySelector('textarea,.jp-editor-controls'))){
+                    const compact=[...form.querySelectorAll('div,span,fieldset,ul,p')].filter(el=>
+                        !el.querySelector('button,textarea') && (el.querySelectorAll('i,svg,img,label').length===5 ||
+                        [...el.children].filter(n=>/star|rating/i.test(n.className)).length===5));
+                    group=compact.at(-1) || group;
+                }
+                if(!group || group===form || group.querySelector('textarea,.jp-editor-controls') || (!hidden && choices.length!==5))return;
+                const picker=document.createElement('div');picker.className='jp-rating-picker';
+                picker.setAttribute('role','group');picker.setAttribute('aria-label','请选择评分');
+                const selected=()=>Number(choices.find(f=>f.checked)?.value || hidden?.value || 0);
+                const paint=(v=selected())=>[...picker.children].forEach((b,i)=>{
+                    b.classList.toggle('jp-lit',i<v);
+                    b.setAttribute('aria-pressed',String(i+1===selected()));
+                });
+                picker.repaint=()=>paint();
+                for(let n=1;n<=5;n++){
+                    const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',n+' 星');
+                    b.onmouseenter=()=>paint(n);
+                    b.onclick=()=>{
+                        const radio=choices.find(f=>Number(f.value)===n);
+                        if(radio){radio.click();if(hidden)hidden.value=String(n);}
+                        else if(hidden){hidden.value=String(n);hidden.dispatchEvent(new Event('change',{bubbles:true}));}
+                        paint();
+                    };
+                    picker.append(b);
+                }
+                picker.onmouseleave=()=>paint();
+                if(title && group.contains(title))group.before(title);
+                else if(!title && group.contains(hint)){
+                    title=document.createElement('div');title.textContent='请选择评分：';group.before(title);
+                }
+                group.before(picker);
+                group.style.setProperty('display','none','important');
+                paint();
             };
-            requestAnimationFrame(syncHint);setTimeout(syncHint,180);
+            requestAnimationFrame(setupRating);
             const radios=[...form.querySelectorAll('input[type=radio]')];
             const modes=['想看','看过'].map((label,i)=>radios.find(r=>
                 (i?/^看[过過]$/:/^想看$/).test(text(r.labels?.[0]))));
@@ -2698,8 +2756,22 @@
                 if(first){if(first.previousElementSibling!==preview)first.before(preview);}
                 else if(preview.parentNode!==panel)panel.prepend(preview);
                 const stars=panel.jpStars ?? Number(document.querySelector('#modal-review-edit input:is([type=hidden],:checked):is([name*=score],[name*=rating])')?.value);
-                const label=(stars>=1 && stars<=5?'★'.repeat(stars)+'\n':'')+saved;
-                if(preview.textContent!==label)preview.textContent=label;
+                const score=Number.isInteger(stars)&&stars>=1&&stars<=5?stars:0;
+                if(preview.jpScore!==score || preview.jpText!==saved){
+                    preview.jpScore=score;preview.jpText=saved;
+                    preview.replaceChildren();
+                    if(score){
+                        const row=document.createElement('span');row.className='jp-preview-stars';
+                        row.setAttribute('role','img');row.setAttribute('aria-label',score+' 星');
+                        for(let i=1;i<=5;i++){
+                            const icon=document.createElement('i');
+                            if(i<=score)icon.className='jp-lit';
+                            row.append(icon);
+                        }
+                        preview.append(row);
+                    }
+                    preview.append(document.createTextNode(saved));
+                }
             }
             const loaded=Math.max(panel.querySelectorAll('.jp-review').length,
                 panel.querySelectorAll('article > .review-item,article > .item,article > .media').length);
@@ -5619,7 +5691,7 @@
                                 html.jp-detail-fits:has(.jp-simple-detail){overflow-y:hidden!important}
                             }
                             .jp-simple-detail .sky-detail-columns{
-                                align-items:flex-start!important;gap:16px!important;box-sizing:border-box;
+                                margin-inline:0!important;width:100%!important;align-items:flex-start!important;gap:16px!important;box-sizing:border-box;
                                 padding:12px!important;height:auto!important;min-height:0!important;
                             }
                             .jp-simple-detail .sky-detail-columns>:is(.sky-cover-column,.sky-info-column){
