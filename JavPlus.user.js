@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build16)
+// @version      1.6.0(build17)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -111,8 +111,9 @@
 // ==/UserScript==
 /* jshint -W097 */
 (function () {
+    if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build16) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build17) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1885,7 +1886,7 @@
             body .jp-meta .jp-review-row .jp-review-tool::after{content:attr(data-jp-label);font:500 13px/1 system-ui}
             body .jp-meta .jp-review-row .jp-review-tool.jp-delete{grid-column:1;background:#e5efff!important;color:#245caa!important}
             body .jp-meta .jp-review-row[data-jp-review=seen] .jp-delete.jp-review-tool{background:#e0f3eb!important;color:#217453!important}
-            body .jp-meta .jp-review-row .jp-delete.jp-review-tool:is(:hover,:focus-visible)::after{content:"取消标记"}
+            body .jp-meta .jp-review-row .jp-delete.jp-review-tool:is(:hover,:focus-visible)::after{content:attr(data-jp-cancel)}
             body .jp-meta .jp-review-tool:hover{filter:brightness(.96)}
             body .sky-info-column .jp-meta .jp-action-row .jp-request,
             body .sky-info-column .jp-action-row .jp-wide-action:has(.jp-request){
@@ -1904,65 +1905,98 @@
                 padding:0!important;color:inherit!important;white-space:nowrap}
             body .jp-meta .jp-review-row .jp-review-tool.jp-delete.is-loading::after{
                 content:"取消中…" !important;color:#526070!important}
-            body .jp-rating-only :is(textarea,.jp-comment-extra){display:none!important}
-            body .jp-rating-only :is(.modal-card,.modal-content){width:min(390px,92vw)!important;border-radius:10px}
+            body .jp-meta .jp-review-row .review-buttons{grid-template-columns:minmax(0,1fr) 40px}
+            body .jp-meta .jp-review-tool:not(.jp-delete)::after{
+                content:""!important;width:18px;height:18px;background:currentColor;
+                mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' d='M5 3h14q2 0 2 2v11q0 2-2 2h-9l-6 4v-4q-1 0-1-2V5q0-2 2-2ZM7 8h10M7 12h7'/%3E%3C/svg%3E") center/contain no-repeat}
+            .jp-inline-stars{display:flex;grid-column:1/-1;flex:0 0 100%;justify-content:center;background:#f5f6f8;border-radius:7px}
+            .jp-inline-stars button{flex:1;min-width:0;padding:3px 0;border:none;background:none;color:#b9c1cc;font:24px/1.4 system-ui;cursor:pointer}
+            .jp-inline-stars button:is(:hover,:focus-visible),.jp-inline-stars button:has(~ button:is(:hover,:focus-visible)){color:#f5ac00}
+            dialog.jp-correction{width:min(920px,94vw);max-height:90vh;padding:0;border:0;border-radius:14px;background:white;color:#253044;box-shadow:0 16px 60px #0004}
+            .jp-correction::backdrop{background:#12182688}
+            .jp-correction header{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;border-bottom:1px solid #eee}
+            .jp-correction button{border:none;border-radius:6px;background:#eef1f5;font-size:20px;width:32px;cursor:pointer}
+            .jp-correction iframe{display:block;width:100%;height:74vh;border:0}
         `);
         const text=n=>n?.textContent.replace(/\s/g,'')||'';
-        // 保留原生星级、验证和提交，已有草稿时保持可见。
-        let pending, submittedScore;
+        let submittedScore;
         const scoreValue=v=>/^[1-5](?:\.0)?$/.test(String(v))?Number(v):null;
-        panel.addEventListener('click',e=>{
-            const trigger=e.target.closest('.jp-seen,.jp-review-tool,.jp-want');
-            if(!trigger)return;
-            pending?.disconnect();
-            document.querySelectorAll('.jp-rating-only').forEach(m=>m.classList.remove('jp-rating-only'));
-            submittedScore=null;
-            if(!trigger.classList.contains('jp-seen'))return;
-            const id=trigger.dataset.target?.replace(/^#/,'');
-            const prepare=()=>{
-                const modal=(id && document.getElementById(id)) ||
-                    [...document.querySelectorAll('.modal.is-active')].find(m=>/看[过過]/.test(text(m)) && m.querySelector('textarea'));
-                const area=modal?.querySelector('textarea');
-                if(!area)return false;
-                if(area.value.trim() || area.required)return true;
-                modal.classList.add('jp-rating-only');
-                const form=area.form;
-                if(form && !form.dataset.jpScoreReady){
-                    form.dataset.jpScoreReady='1';
-                    let saving=false;
-                    form.addEventListener('submit',()=>{
-                        saving=true;
-                        submittedScore=scoreValue(form.querySelector('input:is([name*=score],[name*=rating],[name*=star]):is([type=hidden],:checked)')?.value);
-                        setTimeout(()=>saving=false,1500);
-                    });
-                    form.addEventListener('click',event=>{
-                        if(!modal.classList.contains('jp-rating-only') || area.value.trim() || saving)return;
-                        const star=event.target.closest('[data-score],[data-rating],i[class*="star"],img[src*="star"],.star,input[type=radio]');
-                        if(!star || star.closest('button[type=submit]'))return;
-                        setTimeout(()=>{
-                            if(saving || !form.isConnected || !modal.classList.contains('jp-rating-only') ||
-                               !form.getClientRects().length || area.value.trim())return;
-                            const field=form.querySelector('input:is([name*=score],[name*=rating],[name*=star]):is([type=hidden],:checked)');
-                            const score=scoreValue(field?.value);
-                            const save=form.querySelector('input[type=submit],button[type=submit],button:not([type])');
-                            if(!score || !save || save.disabled || !/保存|儲存|Save/i.test(save.value || text(save)))return;
-                            submittedScore=score;
-                            save.click();
-                        },0);
-                    },true);
+        function correction(url){
+            const dialog=document.createElement('dialog');
+            dialog.className='jp-correction';
+            dialog.setAttribute('aria-label','订正影片信息');
+            dialog.innerHTML='<header><strong>订正影片信息</strong><button type="button" aria-label="关闭">×</button></header>';
+            const frame=document.createElement('iframe');
+            frame.name='jp-correction-frame';
+            frame.title='影片订正表单';
+            frame.onload=()=>{
+                const doc=frame.contentDocument;
+                if(!doc)return;
+                doc.addEventListener('keydown',e=>{if(e.key==='Escape')dialog.close();});
+                const form=[...doc.forms].find(f=>f.querySelector('textarea') && f.querySelectorAll('input').length>=3);
+                if(!form)return;
+                const style=doc.createElement('style');
+                style.textContent='html,body{padding-top:0!important;background:white!important}.main-nav,footer,#search-bar-container{display:none!important} form{padding:12px} input,textarea,select,.select2-selection{border-radius:6px!important} textarea{min-height:90px!important}';
+                doc.head.append(style);
+                for(let n=form;n && n!==doc.body;n=n.parentElement){
+                    for(const sib of n.parentElement.children){
+                        if(sib===n || sib.matches("script,style,.notification,.message,.alert,.modal,[role=alert]") || sib.querySelector(".notification,.message,.alert,[role=alert]"))continue;
+                        if(sib.querySelector("img,.video-meta-panel") || sib.matches("h1,h2,.title"))sib.style.display='none';
+                    }
                 }
-                for(const n of modal.querySelectorAll('a,button,span,.button')){
-                    if(/短[评評][规規][则則]|查看[账帳戶户]+[状狀][态態]/.test(text(n)) && !n.contains(area))
-                        n.classList.add('jp-comment-extra');
-                }
-                return true;
+                frame.contentWindow.scrollTo(0,0);
             };
-            if(!prepare()){
-                const observer=new MutationObserver(()=>{if(prepare())observer.disconnect();});
-                pending=observer;
-                observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
-                setTimeout(()=>observer.disconnect(),2000);
+            frame.src=url;
+            dialog.append(frame);
+            dialog.querySelector('button').onclick=()=>dialog.close();
+            dialog.onclose=()=>dialog.remove();
+            document.body.append(dialog);
+            dialog.showModal();
+        }
+        panel.addEventListener('click',e=>{
+            const edit=e.target.closest('.jp-edit');
+            if(edit){
+                const link=edit.closest('a[href]') || edit.querySelector('a[href]');
+                if(link && link.origin===location.origin && link.pathname!==location.pathname){
+                    e.preventDefault();e.stopImmediatePropagation();correction(link.href);
+                }
+                return;
             }
+            const btn=e.target.closest('.jp-seen');
+            if(!btn)return;
+            const modal=document.getElementById(btn.dataset.target?.replace(/^#/,'') || '') ||
+                [...document.querySelectorAll('.modal')].find(m=>/看[过過]/.test(text(m)) && !m.id.includes('edit') && m.querySelector('textarea'));
+            const form=modal?.querySelector('textarea')?.form || modal?.querySelector('form');
+            if(!form || form.querySelector('textarea')?.value.trim())return;
+            const field=form.querySelector('input[type=hidden]:is([name*=score],[name*=rating],[name*=star])');
+            const stars=[...form.querySelectorAll('i[class*="star"],img[src*="star"],input[type=radio][name*=score]')];
+            const save=form.querySelector('input[type=submit],button[type=submit]') ||
+                [...form.querySelectorAll('button,.button')].find(n=>/^(保存|儲存|Save)$/.test(text(n)));
+            if(!save || (!field && stars.length!==5))return;
+            e.preventDefault();e.stopImmediatePropagation();
+            const old=panel.querySelector('.jp-inline-stars');
+            if(old){old.remove();btn.setAttribute('aria-expanded','false');return;}
+            const row=document.createElement('div');
+            row.className='jp-inline-stars';
+            btn.setAttribute('aria-expanded','true');
+            const close=()=>{row.remove();btn.setAttribute('aria-expanded','false');};
+            row.onkeydown=ev=>{if(ev.key==='Escape'){close();btn.focus();}};
+            for(let i=1;i<=5;i++){
+                const star=document.createElement('button');
+                star.type='button';star.textContent='★';star.setAttribute('aria-label',i+' 星');
+                star.onclick=()=>{
+                    if(field){
+                        field.value=String(i);
+                        field.dispatchEvent(new Event('change',{bubbles:true}));
+                    }else stars[i-1].click();
+                    if(save.disabled || !form.checkValidity()){row.title='评分未保存，请重试';return;}
+                    submittedScore=i;
+                    close();
+                    save.click();
+                };
+                row.append(star);
+            }
+            (btn.closest('.jp-act') || btn).after(row);
         },true);
         const mark=()=>{
             const rows=[...panel.querySelectorAll('.panel-block')];
@@ -2038,7 +2072,8 @@
                     el.classList.add('jp-review-tool');
                     el.classList.toggle('jp-delete',cancel);
                     el.dataset.jpLabel=cancel?(seen?'✓ 已看'+(score?' ★'+score:''):'♥ 已想看'):'评论';
-                    el.title=cancel?'取消标记，关联评分和短评可能一并删除':'编辑评论';
+                    el.dataset.jpCancel=seen?'取消已看':'取消已想看';
+                    el.title=cancel?el.dataset.jpCancel+'，关联评分和短评可能一并删除':'评论';
                     el.setAttribute('aria-label',el.title);
                 }
             }
