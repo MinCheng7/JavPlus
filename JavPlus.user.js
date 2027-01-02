@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build12)
+// @version      1.6.0(build13)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -112,7 +112,7 @@
 /* jshint -W097 */
 (function () {
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build12) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build13) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1875,98 +1875,32 @@
             .jp-meta .jp-stats,.jp-meta .jp-stats *{font-size:12px!important;color:#727982!important}
             .jp-meta .jp-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
             .jp-meta .jp-meta-empty{display:none!important}
-            body .jp-meta .jp-native-choice{display:none!important}
-            body .jp-meta .jp-choice-bar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));
-                gap:6px;width:100%;padding:8px 10px;box-sizing:border-box;align-items:start}
-            body .jp-meta .jp-choice-wrap{position:relative;min-width:0}
-            body .jp-meta .jp-choice-bar .jp-choice{height:32px!important;width:100%!important}
-            body .jp-meta .jp-choice-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:20;
-                display:flex;gap:4px;padding:5px;border:1px solid #dce0e5;border-radius:6px;
-                background:#fff;box-shadow:0 4px 12px #0002;white-space:nowrap}
-            body .jp-meta .jp-choice-menu[hidden]{display:none!important}
-            body .jp-meta .jp-choice-wrap:nth-child(2) .jp-choice-menu{left:auto;right:0}
-            body .jp-meta .jp-choice-menu button{border:0;border-radius:4px;padding:5px 8px;
-                background:#eef0f3;color:#374151;font:500 12px/1.4 system-ui;cursor:pointer}
-            body .jp-meta .jp-choice-menu button:last-child{color:#b42338;background:#fce8eb}
+            body .jp-meta .jp-action-row{border:0!important;padding:3px 10px!important}
+            body .jp-meta .jp-review-row>.columns,body .jp-meta .jp-review-row>.columns>.column{
+                display:block!important;margin:0!important;padding:0!important;width:100%!important}
+            body .jp-meta .jp-review-row>.columns>.column{
+                display:grid!important;grid-template-columns:minmax(0,1fr) 30px 30px;gap:5px;align-items:center}
+            body .jp-meta .jp-review-row .review-title{min-width:0;margin:0!important}
+            body .jp-meta .jp-review-row .review-title a{display:block}
+            body .jp-meta .jp-review-row .review-title .tag{
+                display:flex!important;justify-content:center;align-items:center;width:100%;height:32px;
+                border-radius:6px;font-size:0!important;background:#e5efff!important;color:#245caa!important}
+            body .jp-meta .jp-review-row[data-jp-review=seen] .review-title .tag{
+                background:#e0f3eb!important;color:#217453!important}
+            body .jp-meta .jp-review-row .review-title .tag:after{
+                content:attr(data-jp-label);font:500 13px/1.2 system-ui}
+            body .jp-meta .jp-review-row .review-buttons{display:contents!important;margin:0!important}
+            body .jp-meta .jp-review-row .jp-review-tool{
+                display:flex!important;align-items:center;justify-content:center;width:30px!important;height:30px!important;
+                padding:0!important;margin:0!important;border:0!important;border-radius:5px!important;
+                background:#eef0f3!important;color:#526070!important}
+            body .jp-meta .jp-review-row .jp-review-tool.jp-delete{color:#b42338!important;background:#fce8eb!important}
+            body .jp-meta .jp-review-row .jp-review-tool>span:not(.icon){position:absolute!important;
+                width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+            body .jp-meta .jp-review-row .jp-save{grid-column:1/-1}
 
         `);
         const text=n=>n?.textContent.replace(/\s/g,'')||'';
-        const nativeControls=root=>[...root.querySelectorAll('a,button,.smallbutton,[role=button]')];
-        const actionName=el=>(el.getAttribute('aria-label')||el.title||text(el)).replace(/\s/g,'');
-        let choiceBar;
-        function stableChoices(){
-            const roots=[panel.querySelector('#subscribed'),panel.querySelector('#watched')];
-            if(roots.some(r=>!r) || roots[0].contains(roots[1]) || roots[1].contains(roots[0]))return null;
-            if(!choiceBar || !panel.contains(choiceBar)){
-                choiceBar=document.createElement('div');
-                choiceBar.className='jp-choice-bar';
-                roots[0].before(choiceBar);
-                for(const [i,label] of ['想看','看过'].entries()){
-                    const wrap=document.createElement('div');
-                    wrap.className='jp-choice-wrap';
-                    const button=document.createElement('button');
-                    button.type='button';
-                    button.className='jp-choice jp-'+(i?'seen':'want');
-                    button.textContent=label;
-                    const menu=document.createElement('div');
-                    menu.className='jp-choice-menu';
-                    menu.hidden=true;
-                    wrap.append(button,menu);
-                    choiceBar.append(wrap);
-                    button.addEventListener('click',()=>{
-                        const root=panel.querySelector(i?'#watched':'#subscribed');
-                        if(!root)return;
-                        const active=button.getAttribute('aria-pressed')==='true';
-                        for(const other of choiceBar.querySelectorAll('.jp-choice-menu'))if(other!==menu)other.hidden=true;
-                        if(active && menu.children.length){menu.hidden=!menu.hidden;return;}
-                        const target=nativeControls(root).find(el=>!el.matches('.hidden,[hidden]') &&
-                            /^(?:想看|看[过過])$/.test(actionName(el)));
-                        if(target)target.click();
-                    });
-                }
-                document.addEventListener('click',e=>{
-                    if(!choiceBar.contains(e.target))
-                        for(const menu of choiceBar.querySelectorAll('.jp-choice-menu'))menu.hidden=true;
-                });
-                choiceBar.addEventListener('keydown',e=>{
-                    if(e.key==='Escape')for(const menu of choiceBar.querySelectorAll('.jp-choice-menu'))menu.hidden=true;
-                });
-            }
-            const buttons=[...choiceBar.querySelectorAll('.jp-choice')];
-            roots.forEach((root,i)=>{
-                const controls=nativeControls(root);
-                const active=!!root.querySelector('.smallbutton.hidden') ||
-                    /我(?:想看|看[过過])这部影片/.test(text(root));
-                const btn=buttons[i],menu=btn.nextElementSibling;
-                btn.setAttribute('aria-pressed',String(active));
-                btn.classList.toggle('jp-picked',active);
-                const actions=active?[
-                    controls.find(el=>/^(?:修改|编辑|編輯)$/.test(actionName(el))),
-                    controls.find(el=>/^(?:删除|刪除)$/.test(actionName(el)))
-                ]:[];
-                const key=actions.map(el=>el?actionName(el):'').join('|');
-                if(menu.dataset.actions!==key){
-                    menu.dataset.actions=key;
-                    menu.replaceChildren();
-                    actions.forEach((el,j)=>{
-                        if(!el)return;
-                        const item=document.createElement('button');
-                        item.type='button';item.textContent=j?'删除':'修改';
-                        item.addEventListener('click',()=>{
-                            const current=panel.querySelector(i?'#watched':'#subscribed');
-                            const target=current&&nativeControls(current).find(n=>
-                                (j?/^(?:删除|刪除)$/:/^(?:修改|编辑|編輯)$/).test(actionName(n)));
-                            menu.hidden=true;
-                            if(target)target.click();
-                        });
-                        menu.append(item);
-                    });
-                }
-                if(!active)menu.hidden=true;
-                root.classList.add('jp-native-choice');
-            });
-            return buttons;
-        }
         const mark=()=>{
             const rows=[...panel.querySelectorAll('.panel-block')];
             const row=re=>rows.find(el=>re.test(text(el.querySelector('strong')) || text(el)));
@@ -2014,24 +1948,43 @@
             }
             const controls=[...panel.querySelectorAll('a,button,.button,[role=button]')];
             const find=re=>controls.find(el=>re.test(text(el)));
-            const stable=stableChoices();
-            const want=stable?.[0] || find(/^(?:已|取消)?想看$/),seen=stable?.[1] || find(/^(?:已|取消)?看[过過]$/);
+            // 选中后原站将按钮替换为 review-title 和 review-buttons。
+            for(const title of panel.querySelectorAll('.review-title')){
+                const label=text(title);
+                if(!/我(?:想看|看[过過])这部影片/.test(label))continue;
+                const block=title.closest('.panel-block');
+                if(!block)continue;
+                block.classList.add('jp-review-row','jp-action-row');
+                const seen=/看[过過]/.test(label);
+                block.dataset.jpReview=seen?'seen':'want';
+                const tag=title.querySelector('.tag');
+                if(tag)tag.dataset.jpLabel=seen?'✓ 已看过':'♥ 已想看';
+                for(const action of block.querySelectorAll('.review-buttons a,.review-buttons button')){
+                    const name=text(action);
+                    if(/^(修改|编辑|編輯|删除|刪除)$/.test(name)){
+                        action.classList.add('jp-review-tool');
+                        action.classList.toggle('jp-delete',/删除|刪除/.test(name));
+                        action.title=name;action.setAttribute('aria-label',name);
+                    }
+                }
+            }
+            const want=find(/^(?:已|取消)?想看$/),seen=find(/^(?:已|取消)?看[过過]$/);
             const save=find(/^(?:已)?(?:存入|加入)清[單单]$/);
             const request=find(/^(?:已|取消)?想看破解(?:版)?(?:[（(]?[\d,，]+[）)]?)?$/);
             for(const [el,kind] of [[want,'want'],[seen,'seen'],[save,'save'],[request,'request']]){
                 if(!el)continue;
                 el.classList.add('jp-choice','jp-'+kind);
-                if(!stable || (el!==want && el!==seen))
-                    el.classList.toggle('jp-picked',/^(已|取消)/.test(text(el)));
+                el.classList.toggle('jp-picked',/^(已|取消)/.test(text(el)));
                 if(el===save||el===request){
                     const block=el.closest('.panel-block');
+                    if(block)block.classList.add('jp-action-row');
                     for(let p=el.parentElement;p&&p!==panel&&p!==block;p=p.parentElement){
                         if(p.contains(want)||p.contains(seen))break;
                         p.classList.add('jp-wide-action');
                     }
                 }
             }
-            if(!stable && want && seen){
+            if(want && seen){
                 let group=want.parentElement;
                 while(group && group!==panel && !group.contains(seen)) group=group.parentElement;
                 if(group && group!==panel && !group.querySelector('.panel-block')){
@@ -2056,7 +2009,8 @@
                 else delete btn.dataset.jpTotal;
             }
             for(const r of rows)r.classList.toggle('jp-stats-merged',merged&&r===stats);
-            const edit=panel.querySelector('.jp-edit') || find(/^(訂正|订正)$/);
+            const edit=controls.find(el=>!el.closest('.review-buttons') &&
+                (el.classList.contains('jp-edit') || /^(訂正|订正)$/.test(text(el))));
             if(edit){
                 if(!edit.classList.contains('jp-edit')){
                     edit.title='订正';edit.setAttribute('aria-label','订正');edit.classList.add('jp-edit');
