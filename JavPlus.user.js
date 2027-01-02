@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build22)
+// @version      1.6.0(build23)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build22) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build23) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1772,11 +1772,11 @@
                 pic.loading='lazy';pic.decoding='async';
                 btn.onclick=()=>show([...photos.keys()].indexOf(thumb));
                 pic.onerror=()=>{
-                    if(full!==thumb && pic.src!==full){pic.src=full;return;}
+                    if(full!==thumb && pic.src!==thumb){pic.src=thumb;return;}
                     photos.delete(thumb);btn.remove();strip.hidden=!photos.size;arrows();
                 };
                 photos.set(thumb,{thumb,full});
-                btn.append(pic);track.append(btn);pic.src=thumb;
+                btn.append(pic);track.append(btn);pic.src=full;
             }
             strip.hidden=!photos.size;
             arrows();
@@ -1803,6 +1803,10 @@
         if(panel.classList.contains('jp-meta')) return;
         panel.classList.add('jp-meta');
         GM_addStyle(`
+            body.sky-javdb-detail :is(.sky-detail-columns,.jp-simple-main,.sky-side-col,.sky-side-col>[data-controller],.video-detail,.video-panel,#tabs-container,#magnets,#reviews,#lists,.sky-cover-wrap),body #jp-simple-stills{border-radius:12px!important}
+            body.sky-javdb-detail :is(img.video-cover,.sky-cover-wrap>a,.sky-cover-column a:has(img.video-cover)){border-radius:9px!important}
+            body #jp-simple-stills>div>button{border-radius:8px!important}
+            #reviews .jp-own-preview{padding:12px;background:white;border:1px solid #e6e8eb;border-radius:10px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
             .sky-info-column .jp-meta,.sky-info-column.jp-meta{position:relative}
             .jp-meta .panel-block{min-width:0;padding:8px 10px!important;line-height:1.5}
             .jp-meta .jp-code{position:relative!important;padding-right:36px!important;font-weight:600}
@@ -1927,13 +1931,16 @@
                 if(seq!==revision)return;
                 const list=document.getElementById('reviews'),fresh=doc.getElementById('reviews');
                 const saved=doc.querySelector('#modal-review-edit textarea')?.value.trim() || '';
-                if(list && fresh && (fresh.querySelector('article,.review-item,.media') || fresh.textContent.trim())){
-                    list.dataset.jpOwnText=saved;
+                if(list && fresh){
                     if(list.jpLastReviews!==fresh.innerHTML || !list.querySelector('.jp-review')){
                         list.jpLastReviews=fresh.innerHTML;
                         list.replaceChildren(...fresh.childNodes);
                         list.scrollTop=0;
                     }
+                }
+                if(list){
+                    list.jpOwnText=saved;
+                    list.dispatchEvent(new Event('jp-refresh-own'));
                 }
                 const status=doc.querySelector('.video-meta-panel .review-title');
                 const btn=panel.querySelector('.jp-opinion');
@@ -1962,7 +1969,19 @@
             });
             observer.observe(modal,{attributes:true,attributeFilter:['class']});
             node.addEventListener('ajax:success',finish,{once:true});
-            setTimeout(finish,900);
+            node.addEventListener('ajax:success',()=>{
+                const list=document.getElementById('reviews');
+                if(!list)return;
+                const area=node.querySelector('textarea');
+                if(area || node.matches('[data-method="delete"]')){
+                    list.jpOwnText=area?.value.trim() || '';
+                    list.dispatchEvent(new Event('jp-refresh-own'));
+                    list.scrollTop=0;
+                }
+                scheduleReviews();
+            },{once:true,signal:AbortSignal.timeout(12000)});
+            setTimeout(finish,450);
+            if(!modal.classList.contains('is-active'))finish();
             setTimeout(()=>{observer.disconnect();node.removeEventListener('ajax:success',finish);},12000);
         }
         function openOpinion(source,remove,alternate){
@@ -1980,6 +1999,21 @@
                 const b=document.createElement('button');
                 b.type='button';b.textContent=label;b.onclick=fn;bar.append(b);return b;
             };
+            // 只同步初始提示，后续点星继续交给原站。
+            const syncHint=()=>{
+                const field=form.querySelector('input:is([type=hidden],:checked):is([name*=score],[name*=rating],[name*=star])');
+                const stars=form.querySelectorAll('.icon-star,.fa-star:not(.far),img[src*="star-on"],.star.is-active');
+                const n=Number(field?.value)||stars.length;
+                if(!Number.isInteger(n)||n<1||n>5)return;
+                const walker=document.createTreeWalker(form,NodeFilter.SHOW_TEXT);
+                while(walker.nextNode()){
+                    const node=walker.currentNode;
+                    if(!node.parentElement.closest('textarea,button') && /未[选選]/.test(node.data)){
+                        node.data=node.data.replace(/未[选選]/,['','很差','较差','一般','好','极好'][n]);break;
+                    }
+                }
+            };
+            requestAnimationFrame(syncHint);setTimeout(syncHint,180);
             const radios=[...form.querySelectorAll('input[type=radio]')];
             const modes=['想看','看过'].map((label,i)=>radios.find(r=>
                 (i?/^看[过過]$/:/^想看$/).test(text(r.labels?.[0]))));
@@ -2622,8 +2656,9 @@
                 }
             }
             const id=document.querySelector('.jp-meta .review-buttons [data-method="delete"]')?.href?.match(/\/reviews\/(\d+)/)?.[1];
-            const cards=[...panel.querySelectorAll('.jp-review,.review-item,.review,.comment-item,.media,[id^="review_"],[data-review-id]')];
-            const ownText=(panel.dataset.jpOwnText || document.querySelector('#modal-review-edit textarea')?.defaultValue || '').replace(/\s/g,'');
+            const cards=[...panel.querySelectorAll('.jp-review,.review-item,.review,.comment-item,.media,[id^="review_"],[data-review-id]')].filter(c=>c.matches('.jp-review') || (!c.querySelector('.jp-review') && !c.parentElement.closest('.jp-review')));
+            const saved=(panel.jpOwnText ?? document.querySelector('#modal-review-edit textarea')?.defaultValue ?? '').trim();
+            const ownText=saved.replace(/\s/g,'');
             const matching=ownText?cards.filter(c=>c.classList.contains('jp-review') &&
                 c.querySelector('.jp-body')?.textContent.replace(/\s/g,'')===ownText):[];
             const mine=cards.find(c=>c.matches('.my-review,.is-mine') || (id &&
@@ -2634,12 +2669,23 @@
                 const pin=c===mine && !!c.querySelector('.jp-body,.review-content,.comment-content,.content,.text,p')?.textContent.trim();
                 if(c.classList.contains('jp-mine')!==pin)c.classList.toggle('jp-mine',pin);
                 if(pin){
-                    const first=cards.find(other=>other.parentElement===c.parentElement);
-                    if(first && first!==c)first.before(c);
+                    const first=cards.find(other=>other.classList.contains('jp-review')) || cards[0];
+                    if(first && first!==c && !c.contains(first) && !first.contains(c))first.before(c);
                 }
+            }
+            let preview=panel.querySelector('.jp-own-preview');
+            if(!saved || panel.querySelector('.jp-review.jp-mine,.jp-mine:not(.jp-own-preview)'))preview?.remove();
+            else{
+                if(!preview){
+                    preview=document.createElement('div');
+                    preview.className='jp-own-preview jp-mine';
+                    panel.prepend(preview);
+                }
+                if(preview.textContent!==saved)preview.textContent=saved;
             }
             panel.querySelectorAll('.jp-like').forEach(syncLike);
         }
+        panel.addEventListener('jp-refresh-own',refreshReviews);
         refreshReviews();
         new MutationObserver(records=>{
             if(records.some(r=>r.type!=='attributes')) refreshReviews();
