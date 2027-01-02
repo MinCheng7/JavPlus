@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build26)
+// @version      1.6.0(build27)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build26) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build27) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1902,7 +1902,8 @@
             .jp-opinion::before{content:"";width:15px;height:15px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' d='M5 3h14q2 0 2 2v11q0 2-2 2h-9l-6 4v-4q-1 0-1-2V5q0-2 2-2ZM7 8h10M7 12h7'/%3E%3C/svg%3E") center/contain no-repeat}
             html body .jp-meta .jp-score .value{display:inline-flex!important;align-items:center;gap:0!important;text-indent:0!important;padding-inline:6px!important}
             html body .jp-meta .jp-score .value :is(.jp-score-number,span:has(.jp-score-number)){margin:0!important;padding:0!important;text-indent:0!important}
-            html body .jp-meta .jp-opinion-group{padding-top:9px!important}
+            html body .sky-info-column .jp-meta .panel-block.jp-action-row:has(.jp-opinion-group){padding-top:12px!important}
+            body.sky-javdb-detail .sky-side-col :is(#tabs-container,#magnets,#magnets .video-panel){border-top-left-radius:0!important;border-top-right-radius:0!important}
             body #modal-save-list,body #modal-save-list .modal-background{background:transparent!important;backdrop-filter:none!important}
             #modal-save-list :is(.modal-card,.modal-content){width:min(400px,94vw)!important;max-height:85vh;border:1px solid #dfe4ea;border-radius:14px!important;overflow:hidden;box-shadow:0 12px 44px #18294333;background:white}
             #modal-save-list :is(.modal-card-head,.modal-card-foot){padding:14px 18px;background:#f8fafc;gap:10px;flex-wrap:wrap}
@@ -2745,16 +2746,27 @@
                 }else c.classList.remove('jp-mine');
             }
             panel.jpPrevious=ownText;
+            const firstReview=panel.querySelector('.jp-review');
+            const slot=firstReview?.parentElement || panel.querySelector('article');
             let preview=panel.querySelector('.jp-own-preview');
             if(!saved || panel.querySelector('.jp-review.jp-mine'))preview?.remove();
+            else if(!firstReview && !authoritative && !panel.jpAllowEmpty){
+                // 延迟加载时避免先把预览画在尚未填充的标签页根节点。
+                if(panel.getClientRects().length && !panel.jpEmptyTimer){
+                    panel.jpEmptyTimer=setTimeout(()=>{
+                        panel.jpAllowEmpty=true;
+                        refreshReviews();
+                    },1200);
+                }
+                return;
+            }
             else{
                 if(!preview){
                     preview=document.createElement('div');
                     preview.className='jp-own-preview jp-mine';
                 }
-                const first=panel.querySelector('.jp-review');
-                if(first){if(first.previousElementSibling!==preview)first.before(preview);}
-                else if(preview.parentNode!==panel)panel.prepend(preview);
+                if(firstReview){if(firstReview.previousElementSibling!==preview)firstReview.before(preview);}
+                else if(preview.parentNode!==(slot||panel))(slot||panel).prepend(preview);
                 const stars=panel.jpStars ?? Number(document.querySelector('#modal-review-edit input:is([type=hidden],:checked):is([name*=score],[name*=rating])')?.value);
                 const score=Number.isInteger(stars)&&stars>=1&&stars<=5?stars:0;
                 if(preview.jpScore!==score || preview.jpText!==saved){
@@ -2789,6 +2801,9 @@
             }
             panel.querySelectorAll('.jp-like').forEach(syncLike);
         }
+        new IntersectionObserver(entries=>{
+            if(entries.some(e=>e.isIntersecting) && !panel.querySelector('.jp-review'))refreshReviews();
+        }).observe(panel);
         panel.addEventListener('jp-refresh-own',refreshReviews);
         refreshReviews();
         new MutationObserver(records=>{
@@ -5819,6 +5834,8 @@
                             GM_addStyle(`
                                 @media(min-width:1251px){
                                     .sky-side-col #magnets{
+                                        flex:0 0 var(--jp-magnet-height,auto)!important;
+                                        height:var(--jp-magnet-height,auto)!important;
                                         overflow-x:hidden!important;scrollbar-gutter:auto!important;
                                         padding-bottom:0!important; margin-bottom:0!important;
                                     }
@@ -5853,7 +5870,14 @@
                                     if (!p || !p.clientHeight) return;
                                     if (!matchMedia('(min-width:1251px)').matches) {
                                         p.removeAttribute('data-jp-fit');
+                                        p.style.removeProperty('--jp-magnet-height');
                                         return;
+                                    }
+                                    const outer=side.getBoundingClientRect(), inner=p.getBoundingClientRect();
+                                    const inset=Math.max(0,inner.left-outer.left);
+                                    const height=Math.round(outer.bottom-inner.top-inset);
+                                    if(height>100 && p.style.getPropertyValue('--jp-magnet-height')!==height+'px'){
+                                        p.style.setProperty('--jp-magnet-height',height+'px');
                                     }
                                     const top = p.scrollTop;
                                     p.setAttribute('data-jp-fit','');
