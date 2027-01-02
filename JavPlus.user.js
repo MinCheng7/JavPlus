@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build31)
+// @version      1.6.0(build32)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build31) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build32) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -1103,6 +1103,41 @@
             simpleNavObserver.observe(document,{childList:true,subtree:true,characterData:true});
             markSimpleCategories();
         }
+        // 首页两种模式共用，动态插入的卡片也由 CSS 接管。
+        if(/^\/(?:search\/?)?$/.test(location.pathname))injectEarly(`
+            html body :is(.movie-list,#waterfall) .item,
+            html body :is(.movie-list,#waterfall) .item>a.box{border-radius:10px!important}
+            html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover,.cover img,.cover video,.video-cover img,.video-cover video){
+                border-radius:9px!important;overflow:hidden!important
+            }
+            html body :is(.movie-list,#waterfall) .item :is(.tag,.tags .button){border-radius:5px!important}
+            html body :is(.tabs.is-boxed,.jp-primary,.main-tabs-wrap .tabs,.jp-sort-host) ul{
+                border-bottom:0!important;box-shadow:none!important;column-gap:4px
+            }
+            html body :is(.tabs.is-boxed,.jp-primary,.main-tabs-wrap .tabs,.jp-sort-host) li>a{
+                border-radius:8px!important;margin-bottom:0!important;border-color:transparent!important
+            }
+            html body :is(.tabs.is-boxed,.jp-primary,.main-tabs-wrap .tabs,.jp-sort-host) li:not(.is-active)>a:hover{
+                background:rgba(125,135,150,.13)
+            }
+            html body .tabs.jp-sort-host>.jp-sort-strip{gap:4px!important}
+            html body .tabs.jp-sort-host>.jp-sort-strip>a.sky-sort-btn,
+            html body .tabs.jp-sort-host>.jp-sort-strip .jp-rating-set>div{
+                border-radius:7px!important;border-left:1px solid var(--jp-line)!important
+            }
+            html body .tabs.jp-sort-host .jp-sort-strip a[data-jp-rating],
+            html body :is(.toolbar,.toolbar-sort) .buttons .button,
+            html body :is(#jp-filter-toggle,.pagination-link,.pagination-next,.pagination-previous){border-radius:7px!important}
+            html body :is(.toolbar,.toolbar-sort) .buttons{gap:4px!important}
+            html body :is(.toolbar,.toolbar-sort) .buttons .button{margin-inline:0!important}
+            html body .navbar :is(.navbar-link,a.navbar-item,.button,input[type=search],#video-search){border-radius:7px!important}
+            html body .navbar :is(.navbar-dropdown,.dropdown-content){border-radius:10px!important}
+            html body .navbar.navbar :is(.navbar-brand,.navbar-start,.navbar-end,.navbar-menu) > :is(.navbar-item,.navbar-link):is(:hover,:focus-visible){border-radius:7px!important}
+            @media(hover:hover) and (prefers-reduced-motion:no-preference){
+                html body .movie-list .item{transition:box-shadow .16s ease}
+                html body .movie-list .item:hover{box-shadow:0 3px 12px #162a431c}
+            }
+        `);
         // 使用原有五个评分图标的颜色，不等待图标字体加载。
         injectEarly(`
             body .movie-list .item :is(.cover,.video-cover) {position:relative;text-align:center!important;background-position:center!important}
@@ -5677,11 +5712,17 @@
                         // 剧照区加标题和浅灰背景，样式同推荐栏
                         let $stillsWrap = $(`<div class="sky-stills-wrap"></div>`);
                         $stillsWrap[0].style.setProperty("margin-bottom", "12px", "important");
-                        const locale = new URL(location.href).searchParams.get('locale') || document.documentElement.lang || '';
-                        const traditional = /(?:hant|tw|hk|mo|cht)/i.test(locale) ||
-                            (!/(?:hans|cn|sg|chs)/i.test(locale) && /顯示原標題|評分|磁鏈|發行日期|發行時間|影片資訊/.test($detail.text()));
+                        const locale = new URL(location.href).searchParams.get('locale') || '';
+                        const activeLanguage=[...document.querySelectorAll('.navbar-link,.navbar-item:not(.has-dropdown),[aria-current="true"]')]
+                            .filter(n=>!n.closest('.navbar-dropdown,.dropdown-content') && n.getClientRects().length)
+                            .map(n=>n.textContent.trim()).find(t=>/^(簡體中文|简体中文|繁體中文|繁体中文)$/.test(t));
+                        const traditional=/hans|cn|sg|chs/i.test(locale)?false:/hant|tw|hk|mo|cht/i.test(locale)?true:
+                            activeLanguage?activeLanguage.startsWith('繁'):
+                            /評分|發行日期/.test($detail.find('.panel-block strong').text()) ||
+                            (!/评分|发行日期/.test($detail.find('.panel-block strong').text()) && /hant|tw|hk|mo|cht/i.test(document.documentElement.lang));
                         let $stillsTitle = $('<div>').text(traditional ? '劇照' : '剧照');
                         styleHeading($stillsTitle[0]);
+                        $stillsTitle[0].style.setProperty('font-weight','400','important');
                         let $stillsBody = $(`<div></div>`);
                         $stillsBody[0].style.setProperty("background", "#fff", "important");
                         $stillsBody[0].style.setProperty("padding", "12px", "important");
@@ -6254,6 +6295,22 @@
                     if ($coverCol.length) {
                         $coverCol.parent().addClass("sky-detail-columns");
                         $coverCol.addClass("sky-cover-column");
+                        // object-fit:contain 可能给图片两侧留空，按图像实际绘制范围裁圆角。
+                        const poster=$coverCol[0].querySelector('img.video-cover');
+                        const roundPoster=()=>{
+                            const w=poster.clientWidth,h=poster.clientHeight;
+                            if(!w || !h || !poster.naturalWidth || !poster.naturalHeight)return;
+                            const scale=Math.min(w/poster.naturalWidth,h/poster.naturalHeight);
+                            const dx=Math.max(0,(w-poster.naturalWidth*scale)/2);
+                            const dy=Math.max(0,(h-poster.naturalHeight*scale)/2);
+                            poster.style.setProperty('object-position','center','important');
+                            poster.style.setProperty('clip-path','inset('+dy+'px '+dx+'px round 10px)','important');
+                        };
+                        if(poster){
+                            new ResizeObserver(roundPoster).observe(poster);
+                            poster.addEventListener('load',roundPoster);
+                            roundPoster();
+                        }
                         $coverCol.siblings(".column").addClass("sky-info-column");
                         $coverCol.siblings(".column").each((_,col)=>jpInfoLayout(col));
                     }
