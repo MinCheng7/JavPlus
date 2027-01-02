@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build54)
+// @version      1.6.0(build55)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build54) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build55) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     // 页面内自定义滚动条：顶部不超过黑色导航栏，隐藏原生滚动条。
@@ -1301,10 +1301,22 @@
                 border-bottom-left-radius:${radius}px!important;border-bottom-right-radius:${radius}px!important
             }
             @media(min-width:1200px){
-                html body .section .movie-list.cols-4:not(.vcols-8,.vcols-5){
-                    display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:${gap+6}px ${gap}px!important
+                /* 个人中心沿用首页五列，侧栏宽度含列内边距。 */
+                html body .section .columns > .column:has(.menu-list):not(:has(.movie-list)){
+                    flex:0 0 clamp(180px,11vw,220px)!important;width:auto!important;min-width:0!important;box-sizing:border-box
                 }
-                html body .section .movie-list.cols-4:not(.vcols-8,.vcols-5)>.item{width:auto!important;margin:0!important;padding:0!important;min-width:0}
+                html body .section .columns > .column:has(.menu-list) ~ .column:has(.movie-list){
+                    flex:1 1 0!important;width:auto!important;max-width:none!important;min-width:0!important
+                }
+                html body .section .movie-list:is(.cols-4,:has(> .item .video-title)){
+                    display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+                    gap:${gap+6}px ${gap}px!important;margin-inline:0!important;min-width:0
+                }
+                html body .section .movie-list:is(.cols-4,:has(> .item .video-title))::before,
+                html body .section .movie-list:is(.cols-4,:has(> .item .video-title))::after{content:none!important}
+                html body .section .movie-list:is(.cols-4,:has(> .item .video-title))>.item{
+                    width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;min-width:0;box-sizing:border-box
+                }
             }
             html body .menu-list a,html body .section :is(.button,.tabs a,select){border-radius:7px!important}
             html body .menu-list a:hover{background:#eef1f5;color:#253349}
