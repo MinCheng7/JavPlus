@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build48)
+// @version      1.6.0(build49)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build48) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build49) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     // 页面内自定义滚动条：顶部不超过黑色导航栏，隐藏原生滚动条。
@@ -1997,6 +1997,16 @@
                 e.preventDefault();show(index+(e.key==='ArrowLeft'?-1:1));
             }
         };
+        // 简洁模式灯箱：滚轮切换剧照，下滚下一张、上滚上一张，累积阈值防连跳。
+        let wheelAcc=0,wheelAt=0;
+        dialog.addEventListener('wheel',e=>{
+            e.preventDefault();
+            const now=performance.now();
+            if(now-wheelAt>300)wheelAcc=0;
+            wheelAt=now;
+            wheelAcc+=e.deltaY;
+            if(Math.abs(wheelAcc)>=50){show(index+(wheelAcc>0?1:-1));wheelAcc=0;}
+        },{passive:false});
         // 滚轮和箭头共享目标位置，按帧间隔缓动，反向时丢弃尚未走完的距离。
         const reduced=matchMedia('(prefers-reduced-motion: reduce)');
         let frame=0,target=0,last=0,x=0;
