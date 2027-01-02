@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build32)
+// @version      1.6.0(build33)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build32) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build33) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     if (jpDB) GM_addStyle(`
@@ -430,6 +430,32 @@
         new MutationObserver(refreshStates).observe(document,{childList:true,subtree:true,characterData:true});
         document.querySelectorAll('.movie-list .item').forEach(prepareCard);
     }
+    function jpApplyMin(card,input=document.getElementById('offusernum')){
+        const enabled=input?.parentElement.querySelector('#jp-min-enabled')?.checked;
+        const raw=card.getAttribute('usernum') || card.querySelector('.score')?.textContent.match(/([\d,]+)\s*人/)?.[1] || '0';
+        const count=Number(raw.replace(/,/g,''));
+        card.classList.toggle('jp-below-min',!!enabled && input.value!=='' && count<=Number(input.value));
+    }
+    if(jpDB){
+        GM_addStyle(`
+            html body .movie-list .item.jp-below-min{display:none!important}
+            html body .tabs.jp-sort-host .jp-sort-strip>a.sky-sort-btn+a.sky-sort-btn{border-left:1px solid var(--jp-line)!important}
+            html body .tabs div:has(>#offusernum){display:flex!important;align-items:center;justify-content:center;gap:4px;border-radius:7px!important;padding-inline:8px!important;box-sizing:border-box;color:#30343b}
+            html body .tabs div:has(>#offusernum):is(:hover,:focus-within,:has(>#jp-min-enabled:checked)){background:var(--jp-line,#ff9800)!important;color:${GM_getValue('theme_text_color','#111')}!important}
+            html body .tabs #jp-min-enabled{order:-1;accent-color:#374151;cursor:pointer;margin:0;width:14px;height:14px}
+            html body .tabs .jp-min-label{cursor:pointer;color:inherit!important;font:inherit;white-space:nowrap}
+            html body .tabs div:has(>#jp-min-enabled) #offusernum{width:4.6ch!important;min-width:0!important;height:1.65em!important;box-sizing:content-box!important;appearance:textfield;padding:0 3px!important;margin:0!important;text-align:center;border-radius:4px;box-shadow:none;font-size:inherit}
+            #offusernum::-webkit-inner-spin-button,#offusernum::-webkit-outer-spin-button{appearance:none;margin:0}
+        `);
+        document.addEventListener('input',e=>{
+            if(!['offusernum','jp-min-enabled'].includes(e.target.id))return;
+            const input=document.getElementById('offusernum');
+            if(!input)return;
+            input.disabled=!document.getElementById('jp-min-enabled').checked;
+            if(input.value!=='')input.value=String(Math.min(9999,Math.max(0,Math.trunc(Number(input.value)))));
+            document.querySelectorAll(JAVDB_ITEM_SELECTOR).forEach(card=>jpApplyMin(card,input));
+        });
+    }
     // 首页初始化与分类局部刷新共用两个原生排序按钮的尺寸。
 
     function jpJoinSort(tabs,sort,rating){
@@ -454,18 +480,16 @@
                                 </a>
                             </div>
                             <div style="border:none;background-color: white;height: 2.8em;display: flex;">
-                                <a role="button" tabindex="0" data-jp-rating style="color: #000; font-weight: normal;">
-                                    <span>评分人数＞</span>
-                                </a>
-                                <input id="offusernum" name="offusernum" class="input" placeholder="0" min="0" max="9999" type="number"
-                                        style="height: 1.5em;width: 5.5em;padding: 2px;margin: 0.6em 1em 0 0;">
+                                <label class="jp-min-label" for="jp-min-enabled">评分人数＞</label>
+                                <input id="offusernum" aria-label="评分人数下限" inputmode="numeric" placeholder="0" min="0" max="9999" type="number" disabled>
+                                <input id="jp-min-enabled" type="checkbox" aria-label="开启评分人数筛选"><span>人</span>
                             </div>
                         </div>
 `;
             rating=strip.firstElementChild;
         }
         rating.className='jp-rating-set';
-        const input=rating.querySelector('input');
+        const input=rating.querySelector('#offusernum');
         if(!input.nextElementSibling){
             const unit=document.createElement('span');
             unit.textContent='人';
@@ -478,6 +502,7 @@
         }
         for(const b of buttons){
             b.classList.add('sky-sort-btn');
+            b.style.setProperty('border-left','1px solid var(--jp-line,#dbdbdb)','important');
             b.setAttribute('data-jp-flat-sort','');
         }
         strip.append(...buttons,rating);
@@ -1045,7 +1070,7 @@
                 white-space:nowrap!important;background:#fff;color:#111;
             }
             body .tabs.jp-sort-host .jp-sort-strip>a.sky-sort-btn+a.sky-sort-btn,
-            body .tabs.jp-sort-host .jp-sort-strip .jp-rating-set>div{border-left:0!important}
+            body .tabs.jp-sort-host .jp-sort-strip .jp-rating-set>div{border-left:1px solid var(--jp-line)!important}
             body .tabs.jp-sort-host .jp-sort-strip .jp-rating-set>div:has(a[id]){padding:0!important}
             body .tabs.jp-sort-host .jp-sort-strip a[data-jp-rating]{
                 display:inline-flex!important;align-items:center;height:100%!important;margin:0!important;
@@ -1103,12 +1128,22 @@
             simpleNavObserver.observe(document,{childList:true,subtree:true,characterData:true});
             markSimpleCategories();
         }
+        const fitCover=img=>{
+            if(!img.matches('.movie-list .item :is(img.cover,img.video-cover,.cover img,.video-cover img)') || !img.naturalHeight)return;
+            img.classList.toggle('jp-fill-wide',img.naturalWidth/img.naturalHeight>1.48);
+        };
+        document.addEventListener('load',e=>{if(e.target instanceof HTMLImageElement)fitCover(e.target);},true);
+        document.querySelectorAll('.movie-list .item img').forEach(fitCover);
+        injectEarly(`
+            html body .movie-list .item :is(.cover,.video-cover,.cover picture,.video-cover picture,.cover img,.video-cover img){background-color:#eceef1!important}
+            html body .movie-list .item :is(.cover,.video-cover) img.jp-fill-wide,html body .movie-list .item img.jp-fill-wide{object-fit:cover!important;object-position:center!important}
+        `);
         // 首页两种模式共用，动态插入的卡片也由 CSS 接管。
         if(/^\/(?:search\/?)?$/.test(location.pathname))injectEarly(`
             html body :is(.movie-list,#waterfall) .item,
             html body :is(.movie-list,#waterfall) .item>a.box{border-radius:10px!important}
             html body :is(.movie-list,#waterfall) .item :is(.cover,.video-cover,.cover img,.cover video,.video-cover img,.video-cover video){
-                border-radius:9px!important;overflow:hidden!important
+                border-radius:9px 9px 0 0!important;overflow:hidden!important
             }
             html body :is(.movie-list,#waterfall) .item :is(.tag,.tags .button){border-radius:5px!important}
             html body :is(.tabs.is-boxed,.jp-primary,.main-tabs-wrap .tabs,.jp-sort-host) ul{
@@ -6060,7 +6095,9 @@
                             body.jp-normal-detail :is(#tabs-container,#magnets,#reviews,#lists){border-radius:12px!important;clip-path:inset(0 round 12px);box-sizing:border-box!important}
                             body.jp-normal-detail :is(#magnets,#reviews,#lists){scrollbar-width:thin;scrollbar-color:#b5bdc7 transparent;overscroll-behavior-y:auto!important;overflow-x:hidden!important}
                             body.jp-normal-detail .jp-cover-surface{border-radius:12px!important;clip-path:inset(0 round 12px)}
-                            body.jp-normal-detail .jp-detail-tabs{margin-top:12px!important}
+                            body.jp-normal-detail .jp-detail-tabs{margin-top:12px!important;background:white!important;border-radius:12px!important;padding:12px!important;box-sizing:border-box!important}
+                            body.jp-normal-detail .jp-detail-tabs :is(#reviews,#lists,#magnets){background:#f5f5f5!important}
+                            body.jp-normal-detail .jp-detail-tabs :is(.sky-magnet-item,.jp-review,.jp-list-card):not(:hover){background:white!important}
                             @media(min-width:1251px){body.jp-normal-detail .sky-side-col{width:calc(33% - 20px)!important}}
                             body.jp-normal-detail .sky-detail-columns{margin-bottom:0!important}
                             body.jp-normal-detail .jp-cover-surface:not(.sky-detail-columns){margin-bottom:0!important}
@@ -6103,7 +6140,7 @@
                                     continue;
                                 }
                                 if(!pane.getClientRects().length)continue;
-                                const height=bottom-pane.getBoundingClientRect().top;
+                                const height=bottom-pane.getBoundingClientRect().top-(pane.closest('.jp-detail-tabs')?12:0);
                                 if(height<160){
                                     pane.style.removeProperty('height');
                                     pane.style.removeProperty('overflow-y');
@@ -6516,11 +6553,9 @@
                                 </a>
                             </div>
                             <div style="border:none;background-color: white;height: 2.8em;display: flex;">
-                                <a role="button" tabindex="0" data-jp-rating style="color: #000; font-weight: normal;">
-                                    <span>评分人数＞</span>
-                                </a>
-                                <input id="offusernum" name="offusernum" class="input" placeholder="0" min="0" max="9999" type="number"
-                                        style="height: 1.5em;width: 5.5em;padding: 2px;margin: 0.6em 1em 0 0;">
+                                <label class="jp-min-label" for="jp-min-enabled">评分人数＞</label>
+                                <input id="offusernum" aria-label="评分人数下限" inputmode="numeric" placeholder="0" min="0" max="9999" type="number" disabled>
+                                <input id="jp-min-enabled" type="checkbox" aria-label="开启评分人数筛选"><span>人</span>
                             </div>
                         </div>
                     `);
@@ -6583,12 +6618,7 @@
                     });
 
                     $('#offusernum').change(() => {
-                        let offusernum = $('#offusernum').val();
-                        if (offusernum) {
-                            $(JAVDB_ITEM_SELECTOR).toArray().forEach(e => {
-                                parseInt($(e).attr("usernum")) < parseInt(offusernum) ? $(e).hide() : $(e).show();
-                            });
-                        }
+                        document.querySelectorAll(JAVDB_ITEM_SELECTOR).forEach(card=>jpApplyMin(card));
                     });
 
 
@@ -7093,7 +7123,8 @@
                         {
                             // 提取评分数、评分人数
                             $(e).attr("score", $(e).find('.score>span').text().match(/-?(?:\d+(?:\.\d*)?|\.\d+)/g)?.[0]);
-                            $(e).attr("usernum", $(e).find('.score>span').text().match(/-?(?:\d+(?:\.\d*)?|\.\d+)/g)?.[1]);
+                            $(e).attr("usernum", $(e).find('.score>span').text().replace(/,/g,'').match(/-?(?:\d+(?:\.\d*)?|\.\d+)/g)?.[1]);
+                            jpApplyMin(e);
                             // 已阅番号标色
                             if (Common.browseJavidHasCache(avid)) $(e).find(".video-title,.score").css("background-color", "#ffe7d3");
                         }
