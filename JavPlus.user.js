@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build49)
+// @version      1.6.0(build50)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build49) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build50) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     // 页面内自定义滚动条：顶部不超过黑色导航栏，隐藏原生滚动条。
@@ -1970,6 +1970,16 @@
             #jp-still-view[open]{position:fixed;inset:0;margin:auto;padding:0;border:0;background:transparent;width:100vw;height:100vh;max-width:none;max-height:none;display:grid;place-items:center}
             #jp-still-view::backdrop{background:#000d}
             #jp-still-view img{max-width:92vw;max-height:94vh;object-fit:contain}
+            #jp-still-view[open]{animation:jp-still-fade .22s ease}
+            #jp-still-view::backdrop{animation:jp-still-fade .22s ease}
+            #jp-still-view.jp-closing{animation:jp-still-out .18s ease forwards}
+            #jp-still-view img.jp-slide-next{animation:jp-slide-next .28s cubic-bezier(.22,.61,.36,1)}
+            #jp-still-view img.jp-slide-prev{animation:jp-slide-prev .28s cubic-bezier(.22,.61,.36,1)}
+            @keyframes jp-still-fade{from{opacity:0}to{opacity:1}}
+            @keyframes jp-still-out{to{opacity:0}}
+            @keyframes jp-slide-next{from{opacity:0;transform:translateX(36px) scale(.985)}to{opacity:1;transform:none}}
+            @keyframes jp-slide-prev{from{opacity:0;transform:translateX(-36px) scale(.985)}to{opacity:1;transform:none}}
+            @media(prefers-reduced-motion:reduce){#jp-still-view[open],#jp-still-view::backdrop,#jp-still-view.jp-closing,#jp-still-view img{animation:none!important}}
             #jp-still-view button{position:absolute;top:calc(50% - 21px);background:#222c;color:white;width:42px}
             #jp-still-view button:nth-child(2){top:14px;right:14px}
             #jp-still-view button:nth-child(3){left:14px}
@@ -1980,16 +1990,19 @@
         function show(i){
             const all=[...photos.values()];
             if(!all.length)return;
+            const dir=dialog.open?(i>index?1:i<index?-1:0):0;
             index=(i+all.length)%all.length;
             const {full,thumb}=all[index];
             large.alt='剧照 '+(index+1)+' / '+all.length;
             large.onerror=()=>{large.onerror=null;if(full!==thumb)large.src=thumb;};
             large.src=full;
+            if(dir){large.classList.remove('jp-slide-next','jp-slide-prev');void large.offsetWidth;large.classList.add(dir>0?'jp-slide-next':'jp-slide-prev');}
             back.hidden=forward.hidden=all.length<2;
             if(!dialog.open)dialog.showModal();
         }
-        close.onclick=()=>dialog.close();
-        dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
+        const closeDialog=()=>{if(dialog.classList.contains('jp-closing'))return;dialog.classList.add('jp-closing');setTimeout(()=>{dialog.classList.remove('jp-closing');dialog.close();},170);};
+        close.onclick=closeDialog;
+        dialog.onclick=e=>{if(e.target===dialog)closeDialog();};
         back.onclick=()=>show(index-1);
         forward.onclick=()=>show(index+1);
         dialog.onkeydown=e=>{
