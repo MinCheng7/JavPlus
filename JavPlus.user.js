@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Jav Plus
 // @namespace    https://github.com/MinCheng7
-// @version      1.6.0(build50)
+// @version      1.6.0(build51)
 // @source       https://github.com/MinCheng7
 // @description  JavDB/JavBus 优化脚本：已在库中角标、115片库缓存、两站详情页双栏布局、瀑布流卡片与磁链卡片、主题色与字体自定义。基于 Hobby 的 JAV老司机 修改，只保留 JavDB 与 JavBus 两站。
 // @author       MinCheng7 (https://github.com/MinCheng7)
@@ -113,7 +113,7 @@
 (function () {
     if (window !== window.top && window.name === 'jp-correction-frame') return;
     if (window !== window.top && window.name === 'jp-advanced-frame' && /^\/(?:search_advanced|advanced_search)\/?$/.test(location.pathname)) return;
-    console.info('[JavPlus] 1.6.0(build50) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
+    console.info('[JavPlus] 1.6.0(build51) 已进入脚本', location.pathname, document.readyState, typeof $, typeof Swal, typeof lf);
     const jpStart = Math.round(performance.now());
     const jpDB = /javdb/i.test(location.hostname);
     // 页面内自定义滚动条：顶部不超过黑色导航栏，隐藏原生滚动条。
@@ -1968,7 +1968,7 @@
             #jp-simple-stills button:hover{filter:brightness(.9)}
             #jp-simple-stills button:focus-visible{outline:3px solid #3284dc;outline-offset:-3px}
             #jp-still-view[open]{position:fixed;inset:0;margin:auto;padding:0;border:0;background:transparent;width:100vw;height:100vh;max-width:none;max-height:none;display:grid;place-items:center}
-            #jp-still-view::backdrop{background:#000d}
+            #jp-still-view::backdrop{background:rgba(20,24,32,.35);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
             #jp-still-view img{max-width:92vw;max-height:94vh;object-fit:contain}
             #jp-still-view[open]{animation:jp-still-fade .22s ease}
             #jp-still-view::backdrop{animation:jp-still-fade .22s ease}
